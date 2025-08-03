@@ -1,0 +1,147 @@
+
+// SystemProfilingFactory.cpp
+
+
+/*
+Option A: Push Model
+Each component (camera, algorithm, SoC) pushes metric data (e.g., fps, CPU usage, etc.) to a central aggregator whenever new data is available. 
+The aggregator merges them into a single data structure, time-stamps them, and writes them to a single CSV row.
+
++--------------+                +--------------------------------------+
+| DataConcrete |-- push ------->|                                      |
+| (camera)     |                |  CentralPerformanceLogger (singleton)|
++--------------+                |  | - queue or map of metrics         |
+                                |  | - writes CSV lines                |
++-------------------+           |  V                                   |
+| AlgorithmConcrete |-- push -->|--------------------------------------+
+|    (consumer)     |
++-------------------+
+
++--------------+
+| SoCConcrete  |-- push ----> ( aggregator ) 
++--------------+
+
+*/
+
+#include "SystemProfilingFactory.h"
+#include "../Exporters/CSVExporter.h" // Include specific exporters
+#include "../Exporters/JSONExporter.h"
+
+SystemProfilingFactory::SystemProfilingFactory() : running_(false) {}
+
+SystemProfilingFactory::~SystemProfilingFactory() {
+    stopProfiling();
+}
+
+void SystemProfilingFactory::initializeProfiling() {
+    addProfiler(createSoCProfiler());
+    addProfiler(createCameraProfiler());
+    addProfiler(createAlgorithmProfiler());
+
+    running_.store(true);
+    profilerThread_ = std::thread(&SystemProfilingFactory::profilingLoop, this);
+
+    std::cout << "[SystemProfilingFactory] Profiling initialized." << std::endl;
+}
+
+void SystemProfilingFactory::stopProfiling() {
+    if (!running_) return;
+    running_.store(false);
+    if (profilerThread_.joinable()) profilerThread_.join();
+    std::cout << "[SystemProfilingFactory] Profiling stopped." << std::endl;
+}
+
+void SystemProfilingFactory::addProfiler(std::unique_ptr<IHardwareProfiler> profiler) {
+    if (profiler) {
+        profilers_.emplace_back(std::move(profiler));
+    }
+}
+
+std::vector<std::string> SystemProfilingFactory::getProfilingResults() const {
+    std::lock_guard<std::mutex> lock(resultsMutex_);
+    return profilingResults_;
+}
+
+void SystemProfilingFactory::exportData(const std::string& format, const std::string& filepath) const {
+    if (format == "CSV") {
+        dataExporter_ = std::make_unique<CSVExporter>();
+    } else if (format == "JSON") {
+        dataExporter_ = std::make_unique<JSONExporter>();
+    } else {
+        std::cerr << "[SystemProfilingFactory] Unsupported export format: " << format << std::endl;
+        return;
+    }
+
+    std::lock_guard<std::mutex> lock(resultsMutex_);
+    dataExporter_->exportData(profilingResults_, filepath);
+}
+
+void SystemProfilingFactory::profilingLoop() {
+    while (running_) {
+        std::this_thread::sleep_for(std::chrono::seconds(2));
+
+        std::vector<std::string> currentResults;
+        for (const auto& profiler : profilers_) {
+            if (profiler) currentResults.push_back(profiler->profileHardware());
+        }
+
+        {
+            std::lock_guard<std::mutex> lock(resultsMutex_);
+            profilingResults_ = std::move(currentResults);
+        }
+    }
+    std::cout << "[SystemProfilingFactory] profilingLoop ended." << std::endl;
+}
+
+std::unique_ptr<IHardwareProfiler> SystemProfilingFactory::createSoCProfiler() {
+    return std::make_unique<JetsonNanoHardwareProfiler>();
+}
+
+std::unique_ptr<IHardwareProfiler> SystemProfilingFactory::createCameraProfiler() {
+    return std::make_unique<CameraThroughputProfiler>();
+}
+
+std::unique_ptr<IHardwareProfiler> SystemProfilingFactory::createAlgorithmProfiler() {
+    return std::make_unique<AlgorithmPerformanceProfiler>();
+}
+
+
+
+void SystemProfilingFactory::initializeProfiling() {
+    running_ = true;
+    profilingThread_ = std::thread(&SystemProfilingFactory::pushMetricsToLogger, this);
+}
+
+void SystemProfilingFactory::stopProfiling() {
+    if (!running_) return;
+    running_ = false;
+    if (profilingThread_.joinable()) {
+        profilingThread_.join();
+    }
+}
+
+void SystemProfilingFactory::pushMetricsToLogger() {
+    while (running_) {
+        std::this_thread::sleep_for(std::chrono::seconds(1));
+
+        // Push SoC stats
+        PerformanceLogger::getInstance().pushSoCStats(
+            soc_->getCpuUsage(), soc_->getGpuUsage(), soc_->getCpuTemp(), soc_->getGpuTemp());
+
+        // Push camera stats
+        PerformanceLogger::getInstance().pushCameraStats(0, camera0_->getLastFPS(), camera0_->getQueueSize());
+        PerformanceLogger::getInstance().pushCameraStats(1, camera1_->getLastFPS(), camera1_->getQueueSize());
+
+        // Push algorithm stats
+        PerformanceLogger::getInstance().pushAlgorithmStats(algo_->getFps(), algo_->getAverageProcTime());
+
+        // Flush data periodically
+        PerformanceLogger::getInstance().flushToCSV("GlobalPerformance.csv");
+    }
+}
+
+
+// Note: Ensure that `IHardwareProfiler`, `JetsonNanoHardwareProfiler`, 
+// `CameraThroughputProfiler`, `AlgorithmPerformanceProfiler`, and `DataProcessingProfiler` 
+// are properly defined and implement the `profileHardware()` method. These classes are placeholders 
+// and should include the logic specific to their respective components.

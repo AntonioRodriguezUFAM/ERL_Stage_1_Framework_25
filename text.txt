@@ -1,0 +1,193 @@
+
+## Run time logs -  to evalute funcionality
+
+ansorosa@jetson:~/Desktop/CODE_REPOSITORIO/ERL_Stage_1_Framework_22_De-master-ModuloSoCLynsynTesting_GPU_LynsysWorking$ code .
+ansorosa@jetson:~/Desktop/CODE_REPOSITORIO/ERL_Stage_1_Framework_22_De-master-ModuloSoCLynsynTesting_GPU_LynsysWorking$ cd build/
+ansorosa@jetson:~/Desktop/CODE_REPOSITORIO/ERL_Stage_1_Framework_22_De-master-ModuloSoCLynsynTesting_GPU_LynsysWorking/build$ ls
+build                jetson_nano_tegrastats.csv      metrics_json  MySystem_2
+CMakeCache.txt       jetson_nano_tegrastats_old.csv  MySystem      MySystem_3
+CMakeFiles           lynsyn-host-software            MySystem_0    MySystem_4
+cmake_install.cmake  Makefile                        MySystem00
+config.json          metrics_csv                     MySystem_1
+ansorosa@jetson:~/Desktop/CODE_REPOSITORIO/ERL_Stage_1_Framework_22_De-master-ModuloSoCLynsynTesting_GPU_LynsysWorking/build$ sudo gdb ./MySystem
+[sudo] password for ansorosa: 
+GNU gdb (Ubuntu 10.2-0ubuntu1~18.04~2) 10.2
+Copyright (C) 2021 Free Software Foundation, Inc.
+License GPLv3+: GNU GPL version 3 or later <http://gnu.org/licenses/gpl.html>
+This is free software: you are free to change and redistribute it.
+There is NO WARRANTY, to the extent permitted by law.
+Type "show copying" and "show warranty" for details.
+This GDB was configured as "aarch64-linux-gnu".
+Type "show configuration" for configuration details.
+For bug reporting instructions, please see:
+<https://www.gnu.org/software/gdb/bugs/>.
+Find the GDB manual and other documentation resources online at:
+    <http://www.gnu.org/software/gdb/documentation/>.
+
+For help, type "help".
+Type "apropos word" to search for commands related to "word"...
+Reading symbols from ./MySystem...
+(gdb) run
+Starting program: /home/ansorosa/Desktop/CODE_REPOSITORIO/ERL_Stage_1_Framework_22_De-master-ModuloSoCLynsynTesting_GPU_LynsysWorking/build/MySystem 
+[Thread debugging using libthread_db enabled]
+Using host libthread_db library "/lib/aarch64-linux-gnu/libthread_db.so.1".
+[2025-07-29 21:10:36.930] [info] Starting ZeroCopy Pipeline Test at 2025-07-29 21:10:36.929
+[2025-07-29 21:10:36.952] [info] Loaded configuration from config.json
+[2025-07-29 21:10:36.953] [info] Validating configurations...
+[2025-07-29 21:10:36.956] [info] Created directory: /tmp/build
+[2025-07-29 21:10:36.956] [info] Metrics config validation Passed.
+[2025-07-29 21:10:36.956] [info] Camera config validation Passed.
+[2025-07-29 21:10:36.956] [info] Display config validation Passed.
+[2025-07-29 21:10:36.956] [info] Algorithm config validation Passed.
+[2025-07-29 21:10:36.957] [info] Lynsyn config validation Passed.
+[2025-07-29 21:10:36.957] [info] SoC config validation Passed.
+[2025-07-29 21:10:36.957] [info] Profiling config validation Passed.
+[2025-07-29 21:10:36.957] [info] System behavior validation Passed.
+[2025-07-29 21:10:36.957] [info] Run duration set to 15 seconds
+[2025-07-29 21:10:36.957] [info] SystemMetricsAggregator initialized. Pass.
+[2025-07-29 21:10:36.957] [info] Initializing SharedQueues...
+[2025-07-29 21:10:36.957] [info] SharedQueues initialized. Pass.
+[2025-07-29 21:10:36.957] [info] Queues initialized with capacities: cam2Alg=0/100, cam2Disp=0/100, alg2Disp=0/200
+[2025-07-29 21:10:36.957] [info] Queue capacity validated. Pass.
+[New Thread 0x7fb787bed0 (LWP 10329)]
+[New Thread 0x7fb707aed0 (LWP 10330)]
+[2025-07-29 21:10:36.962] [info] Thread pool started with 2 threads
+[2025-07-29 21:10:36.962] [info] ThreadManager initialized. Pass.
+[Detaching after fork from child process 10331]
+[New Thread 0x7fb6879ed0 (LWP 10333)]
+[2025-07-29 21:10:38.109] [info] [SoCConcrete] SoC monitoring started with command 'tegrastats --interval 1000'.
+[2025-07-29 21:10:38.109] [info] SoC initialized. Pass.
+[2025-07-29 21:10:38.109] [info] Power monitor Stating.
+[2025-07-29 21:10:38.109] [info] Power monitor Lynsysn Configure.
+[2025-07-29 21:10:38.109] [info] [LynsynMonitorConfig] Power monitor Lynsyn Monitor Starting.
+[2025-07-29 21:10:38.109] [info] [Lynsyn] Configuration applied
+[New Thread 0x7fb6078ed0 (LWP 10334)]
+[2025-07-29 21:10:38.121] [info] [Lynsyn] Initialized - HW: 49, SW: 33
+[New Thread 0x7fb5877ed0 (LWP 10336)]
+[2025-07-29 21:10:38.123] [info] [Lynsyn] Monitoring started
+[2025-07-29 21:10:38.123] [info] LynsynMonitor initialized and started. Pass.
+[2025-07-29 21:10:38.123] [info] LynsynMonitor initialized and started successfully.
+[2025-07-29 21:10:38.123] [info] [DataConcrete] Camera Starting.
+[2025-07-29 21:10:38.123] [info] [DataConcrete] Camera Configure.
+[2025-07-29 21:10:38.123] [info] [DataConcrete] No previous deing with new open.
+[2025-07-29 21:10:38.123] [info] [DataConcrete] Attempting to open device at /dev/video0.
+[2025-07-29 21:10:38.124] [info] [Lynsyn] Monitoring thread started
+[2025-07-29 21:10:38.312] [info] [DataConcrete] Device opened successfully, fd: 12.
+[2025-07-29 21:10:38.312] [info] [DataConcrete] Device opened: /dev/video0
+[2025-07-29 21:10:38.312] [info] [DataConcrete] Device file descriptor validated: 12.
+[2025-07-29 21:10:38.312] [info] [DataConcrete] Initial configuration, no old buffers to unmap.
+[2025-07-29 21:10:38.312] [info] [DataConcrete] Attempting VIDIOC_S_FMT with 320x240 YUYV format.
+[2025-07-29 21:10:38.339] [info] [DataConcrete] VIDIOC_S_FMT succeeded.
+[2025-07-29 21:10:38.339] [info] [DataConcrete] Attempting VIDIOC_G_FMT to validate format.
+[2025-07-29 21:10:38.339] [info] [DataConcrete] VIDIOC_G_FMT succeeded.
+[2025-07-29 21:10:38.339] [info] [DataConcrete] Confirmed camera format is YUYV (0x56595559).
+[2025-07-29 21:10:38.339] [info] [DataConcrete] Attempting VIDIOC_REQBUFS for 4 buffers.
+[2025-07-29 21:10:38.339] [info] [DataConcrete] VIDIOC_REQBUFS succeeded, requested 4 buffers.
+[2025-07-29 21:10:38.339] [info] [DataConcrete] Attempting to initialize buffers.
+[2025-07-29 21:10:38.339] [info] [DataConcrete] Cleared existing buffers.
+[2025-07-29 21:10:38.339] [info] [DataConcrete] Resized buffers to accommodate 4 buffers.
+[2025-07-29 21:10:38.339] [info] [DataConcrete] Initializing buffer 0.
+[2025-07-29 21:10:38.339] [info] [DataConcrete] Attempting VIDIOC_QUERYBUF for buffer 0.
+[2025-07-29 21:10:38.339] [info] [DataConcrete] VIDIOC_QUERYBUF succeeded for buffer 0, length: 153600.
+[2025-07-29 21:10:38.339] [info] [DataConcrete] Attempting mmap for buffer 0.
+[2025-07-29 21:10:38.339] [info] [DataConcrete] mmap succeeded for buffer 0, mapped size: 153600.
+[2025-07-29 21:10:38.339] [info] [DataConcrete] Initializing buffer 1.
+[2025-07-29 21:10:38.339] [info] [DataConcrete] Attempting VIDIOC_QUERYBUF for buffer 1.
+[2025-07-29 21:10:38.339] [info] [DataConcrete] VIDIOC_QUERYBUF succeeded for buffer 1, length: 153600.
+[2025-07-29 21:10:38.339] [info] [DataConcrete] Attempting mmap for buffer 1.
+[2025-07-29 21:10:38.339] [info] [DataConcrete] mmap succeeded for buffer 1, mapped size: 153600.
+[2025-07-29 21:10:38.339] [info] [DataConcrete] Initializing buffer 2.
+[2025-07-29 21:10:38.339] [info] [DataConcrete] Attempting VIDIOC_QUERYBUF for buffer 2.
+[2025-07-29 21:10:38.339] [info] [DataConcrete] VIDIOC_QUERYBUF succeeded for buffer 2, length: 153600.
+[2025-07-29 21:10:38.339] [info] [DataConcrete] Attempting mmap for buffer 2.
+[2025-07-29 21:10:38.339] [info] [DataConcrete] mmap succeeded for buffer 2, mapped size: 153600.
+[2025-07-29 21:10:38.339] [info] [DataConcrete] Initializing buffer 3.
+[2025-07-29 21:10:38.339] [info] [DataConcrete] Attempting VIDIOC_QUERYBUF for buffer 3.
+[2025-07-29 21:10:38.339] [info] [DataConcrete] VIDIOC_QUERYBUF succeeded for buffer 3, length: 153600.
+[2025-07-29 21:10:38.339] [info] [DataConcrete] Attempting mmap for buffer 3.
+[2025-07-29 21:10:38.339] [info] [DataConcrete] mmap succeeded for buffer 3, mapped size: 153600.
+[2025-07-29 21:10:38.339] [info] [DataConcrete] All 4 buffers initialized successfully.
+[2025-07-29 21:10:38.339] [info] [DataConcrete] Buffers initialized successfully.
+[2025-07-29 21:10:38.339] [info] [DataConcrete] Device configured (320x240).
+[2025-07-29 21:10:38.339] [info] [DataConcrete] Start Streaming!!.
+[2025-07-29 21:10:38.339] [info] [DataConcrete] Streaming not active, proceeding with startup.
+[2025-07-29 21:10:38.339] [info] [DataConcrete] Device configured and buffers allocated, count: 4.
+[2025-07-29 21:10:38.339] [info] [DataConcrete] Attempting to queue 4 buffers.
+[2025-07-29 21:10:38.340] [info] [DataConcrete] Index 0 validated, within range of 4 buffers.
+[2025-07-29 21:10:38.340] [info] [DataConcrete] Buffer 0 state is not QUEUED, proceeding.
+[2025-07-29 21:10:38.340] [info] [DataConcrete] Attempting VIDIOC_QBUF for buffer 0.
+[2025-07-29 21:10:38.340] [info] [DataConcrete] VIDIOC_QBUF succeeded for buffer 0.
+[2025-07-29 21:10:38.340] [info] [DataConcrete] Index 1 validated, within range of 4 buffers.
+[2025-07-29 21:10:38.340] [info] [DataConcrete] Buffer 1 state is not QUEUED, proceeding.
+[2025-07-29 21:10:38.340] [info] [DataConcrete] Attempting VIDIOC_QBUF for buffer 1.
+[2025-07-29 21:10:38.340] [info] [DataConcrete] VIDIOC_QBUF succeeded for buffer 1.
+[2025-07-29 21:10:38.340] [info] [DataConcrete] Index 2 validated, within range of 4 buffers.
+[2025-07-29 21:10:38.340] [info] [DataConcrete] Buffer 2 state is not QUEUED, proceeding.
+[2025-07-29 21:10:38.340] [info] [DataConcrete] Attempting VIDIOC_QBUF for buffer 2.
+[2025-07-29 21:10:38.340] [info] [DataConcrete] VIDIOC_QBUF succeeded for buffer 2.
+[2025-07-29 21:10:38.340] [info] [DataConcrete] Index 3 validated, within range of 4 buffers.
+[2025-07-29 21:10:38.340] [info] [DataConcrete] Buffer 3 state is not QUEUED, proceeding.
+[2025-07-29 21:10:38.340] [info] [DataConcrete] Attempting VIDIOC_QBUF for buffer 3.
+[2025-07-29 21:10:38.340] [info] [DataConcrete] VIDIOC_QBUF succeeded for buffer 3.
+[2025-07-29 21:10:38.340] [info] [DataConcrete] All 4 buffers queued successfully.
+[2025-07-29 21:10:38.340] [info] [DataConcrete] Attempting VIDIOC_STREAMON.
+[2025-07-29 21:10:38.356] [info] [DataConcrete] VIDIOC_STREAMON succeeded.
+[2025-07-29 21:10:38.356] [info] [DataConcrete] Streaming started with 4 buffers.
+[2025-07-29 21:10:38.356] [info] [DataConcrete] Streaming started successfully.
+[2025-07-29 21:10:38.356] [info] [DataConcrete] Device configuration verified.
+[2025-07-29 21:10:38.356] [info] [DataConcrete] Set running_ to true.
+[2025-07-29 21:10:38.356] [info] [DataConcrete] Set streaming_ to true.
+[2025-07-29 21:10:38.356] [info] [DataConcrete] Attempting to create capture thread.
+[New Thread 0x7fb5004ed0 (LWP 10339)]
+[2025-07-29 21:10:38.363] [info] [DataConcrete] Capture thread created successfully.
+[2025-07-29 21:10:38.363] [info] [DataConcrete] Camera Capture thread started.
+[2025-07-29 21:10:38.363] [info] [DataConcrete] Camera initialized and capture started. Pass.
+[2025-07-29 21:10:38.363] [info] [AlgorithmConcrete] Algorithm Starting.
+[2025-07-29 21:10:38.363] [info] [AlgorithmConcrete] Constructor with ZeroCopy queues.
+[2025-07-29 21:10:38.365] [info] [DataConcrete] Capture thread started.
+[2025-07-29 21:10:38.365] [info] [DataConcrete] Attempting to dequeue frame.
+[2025-07-29 21:10:38.365] [info] [DataConcrete] Streaming active, proceeding with frame dequeue.
+[2025-07-29 21:10:38.365] [info] [DataConcrete] Attempting VIDIOC_DQBUF.
+[New Thread 0x7fb4803ed0 (LWP 10340)]
+[2025-07-29 21:10:38.366] [info] [AlgorithmConcrete] Algorithm thread started, mode: Invert.
+[2025-07-29 21:10:38.366] [info] Algorithm initialized and started. Pass.
+[Detaching after fork from child process 10341]
+[2025-07-29 21:10:39.984] [info] [DataConcrete] VIDIOC_DQBUF succeeded, buffer index: 0.
+[2025-07-29 21:10:39.984] [info] [DataConcrete] Buffer data copied, size: 153600.
+[2025-07-29 21:10:39.985] [info] [DataConcrete] ZeroCopyFrameData created, frame number: 0, timestamp: 35230973264
+[2025-07-29 21:10:39.985] [info] [DataConcrete] Camera metrics collection for frame 0 at 1970-01-01 10:47:10.973.
+[2025-07-29 21:10:39.985] [info] [DataConcrete] Display Original Queue :
+[2025-07-29 21:10:39.985] [info] [DataConcrete] Pushed frame 0 to display queue, size now: 1.
+[2025-07-29 21:10:39.985] [info] [DataConcrete] Frame pushed 0 to algorithm queue, size now: 1.
+[2025-07-29 21:10:39.985] [info] [DataConcrete] Attempting VIDIOC_QBUF for buffer index 0.
+[2025-07-29 21:10:39.986] [info] [DataConcrete] Attempting to dequeue frame.
+[2025-07-29 21:10:39.986] [info] [DataConcrete] Streaming active, proceeding with frame dequeue.
+[2025-07-29 21:10:39.986] [info] [DataConcrete] Attempting VIDIOC_DQBUF.
+[2025-07-29 21:10:39.988] [info] [AlgorithmConcrete] Dequeued frame 0
+[2025-07-29 21:10:40.050] [warning] [Aggregator] beginFrame(0): invalid CameraStats (fps=0, timestamp=1970-01-01 01:00:00.000)
+[2025-07-29 21:10:40.064] [info] [DataConcrete] VIDIOC_DQBUF succeeded, buffer index: 1.
+[2025-07-29 21:10:40.064] [info] [DataConcrete] Buffer data copied, size: 153600.
+[2025-07-29 21:10:40.064] [info] [DataConcrete] ZeroCopyFrameData created, frame number: 1, timestamp: 35232601334
+[2025-07-29 21:10:40.064] [info] [DataConcrete] Camera metrics collection for frame 1 at 1970-01-01 10:47:12.601.
+[2025-07-29 21:10:40.064] [info] Antonio - [DataConcrete] Pushing camera metrics for frame Number 1: FPS = 1.2285012285012284, Size = 153600
+[2025-07-29 21:10:40.064] [info] [DataConcrete] Camera metrics collection for frame 1 at 1970-01-01 10:47:12.601.
+[New Thread 0x7facef9ed0 (LWP 10371)]
+[New Thread 0x7f9bffeed0 (LWP 10372)]
+[New Thread 0x7f9b7fded0 (LWP 10373)]
+[New Thread 0x7f9affced0 (LWP 10374)]
+[New Thread 0x7f9a7fbed0 (LWP 10375)]
+[New Thread 0x7f99ffaed0 (LWP 10376)]
+[New Thread 0x7f997f9ed0 (LWP 10377)]
+[New Thread 0x7f98ff8ed0 (LWP 10378)]
+[New Thread 0x7f6fffeed0 (LWP 10379)]
+[2025-07-29 21:10:43.334] [info] [SdlDisplayConcrete] SDL display initialized: 320x240
+[2025-07-29 21:10:43.334] [info] Display initialized. Pass.
+[2025-07-29 21:10:43.334] [info] [Main] Starting Main Execution Loop
+[2025-07-29 21:10:43.335] [info] [Main] Main loop variables initialized. Pass.
+[2025-07-29 21:10:43.335] [info] [Main] Main loop starting...
+[2025-07-29 21:10:44.093] [warning] [Aggregator] mergeAlgorithm(0): beginFrame not yet called
+[2025-07-29 21:10:44.093] [info] [AlgorithmConcrete] FPS: 0.2, AvgTime: 17.38 ms, Type: Invert
+[2025-07-29 21:10:45.086] [warning] [Aggregator] mergeDisplay(0): beginFrame not yet called
+
+
+

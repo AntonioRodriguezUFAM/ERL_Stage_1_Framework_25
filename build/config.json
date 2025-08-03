@@ -1,0 +1,50 @@
+{
+    "metrics_csv": "/tmp/build/realtime_metrics_011.csv",
+    "metrics_json": "/tmp/build/realtime_metrics011.ndjson",
+    "expectsPower":true,
+    "retention_window_sec": 120,
+    "width": 320,
+    "height": 240,
+    "CameraConfig": {
+        "width": 320,
+        "height": 240,
+        "fps": 30,
+        "pixelFormat": "YUYV"
+    },
+    "DisplayConfig": {
+        "width": 320,
+        "height": 240,
+        "fullscreen": false,
+        "vsync": true
+    },
+    "AlgorithmConfig": {
+        "algorithmType": "Invert",
+        "concurrencyLevel": 4,
+        "blurRadius": 5,
+        "useGPU": false
+    },
+    "SoCConfig": {
+        "pollIntervalMs": 1000,
+        "customCommand": "tegrastats --interval 1000",
+        "exportCSV": false,
+        "csvPath": ""
+    },
+    "LynsynMonitorConfig": {
+        "periodSampling": true,
+        "outputCSV": "/tmp/lynsyn_output.csv",
+        "durationSec": 10.0,
+        "coreMask": 15,
+        "startBreakpoint": 0,
+        "endBreakpoint": 0
+        
+    },
+    "Profiling": {
+        "metricsOutputFile": "PerformanceMetrics.csv",
+        "samplingIntervalMs": 1000
+    },
+    "SystemBehavior": {
+        "autoRunDurationSec": 150,
+        "pauseDurationSec": 1,
+        "targetFPS": 60
+    }
+}

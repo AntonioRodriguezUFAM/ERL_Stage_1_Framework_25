@@ -1,0 +1,191 @@
+
+#include "SystemProfilingFactory.h"
+#include <iostream>
+#include <chrono>
+
+SystemProfilingFactory::SystemProfilingFactory()
+    : running_(false)
+{
+}
+
+SystemProfilingFactory::~SystemProfilingFactory() {
+    stopProfiling();
+}
+
+void SystemProfilingFactory::initializeProfiling() {
+    // Create your profiler(s)
+    jetsonProfiler_ = std::make_unique<JetsonNanoHardwareProfiler>();
+
+    running_.store(true);
+
+    // Start a background thread for periodic profiling
+    profilerThread_ = std::thread(&SystemProfilingFactory::profilingLoop, this);
+
+    std::cout << "[SystemProfilingFactory] Profiling initialized." << std::endl;
+}
+
+void SystemProfilingFactory::stopProfiling() {
+    if (!running_) return;
+
+    running_.store(false);
+    if (profilerThread_.joinable()) {
+        profilerThread_.join();
+    }
+    std::cout << "[SystemProfilingFactory] Profiling stopped." << std::endl;
+}
+
+void SystemProfilingFactory::profilingLoop() {
+    while (running_) {
+        // For example, collect stats every 2 seconds
+        std::this_thread::sleep_for(std::chrono::seconds(2));
+
+        // Use the JetsonNanoHardwareProfiler to gather SoC stats & log them to CSV
+        if (jetsonProfiler_) {
+            jetsonProfiler_->profileHardware();
+            // If you want more advanced logic, you can store or send the data 
+            // somewhere else, not just in a CSV.
+        }
+
+        // If you had other profilers, you’d call them similarly:
+        // if (cameraProfiler_) cameraProfiler_->profileHardware();
+        // if (algorithmProfiler_) algorithmProfiler_->profileHardware();
+    }
+    std::cout << "[SystemProfilingFactory] profilingLoop ended." << std::endl;
+}
+
+
+
+//00000000000000000000000000000000000000000000000000000000000
+std::unique_ptr<IHardwareProfiler> profiler_;
+// ...
+void initializeProfiling() {
+    profiler_ = std::make_unique<JetsonNanoHardwareProfiler>();
+    profilerThread_ = std::thread(&SystemProfilingFactory::profilerLoop, this);
+}
+void   initializeSysteProfiler() {
+    while (running_) {
+        if (profiler_) {
+            std::string data = profiler_->profileHardware();
+
+            
+
+            if (!data.empty()) {
+                spdlog::info("[SystemProfilingFactory] Profiling Data: {}", data);
+            }
+        }
+        std::this_thread::sleep_for(std::chrono::seconds(1));
+    }
+    spdlog::info("[SystemProfilingFactory] profilerLoop ended.");
+}
+
+void SoCprofilerLoop() {
+    while (running_) {
+        if (soc_) {
+            std::string data = soc_->getPerformance();
+            // Optionally log/display the data SoC data
+            std::string tegrastatsOutput = tegraStats.captureData();
+            JetsonNanoInfo info = parseTegraStats(tegrastatsOutput);
+            exportToCSV(info, "jetson_nano_tegrastats.csv");
+            if (!data.empty()) {
+                spdlog::info("[SystemProfilingFactory] SoC Data: {}", data);
+            }
+        }
+        std::this_thread::sleep_for(std::chrono::seconds(1));
+    }
+    spdlog::info("[SystemProfilingFactory] SoCprofilerLoop ended.");
+}
+
+void profilerLoop() {
+    while (running_) {
+        if (profiler_) {
+            std::string data = profiler_->profileHardware();
+            if (!data.empty()) {
+                spdlog::info("[SystemProfilingFactory] Profiling Data: {}", data);
+            }
+        }
+        std::this_thread::sleep_for(std::chrono::seconds(1));
+    }
+    spdlog::info("[SystemProfilingFactory] profilerLoop ended.");
+}
+
+void stopProfiling() {
+    running_ = false;
+    if (profilerThread_.joinable()) {
+        profilerThread_.join();
+    }
+    profiler_.reset();
+}
+
+// SystemProfilingFactory.h
+#pragma once
+#include "../Interfaces/IHardwareProfiler.h"
+#include "../Others/JetsonNanoHardwareProfiler.h" // or same code
+#include <thread>
+#include <atomic>
+#include <memory>
+
+class SystemProfilingFactory {
+public:
+    SystemProfilingFactory() : running_(false) {}
+    ~SystemProfilingFactory() { stopProfiling(); }
+
+    void initializeProfiling() {
+        profiler_ = std::make_unique<JetsonNanoHardwareProfiler>();
+        running_ = true;
+        profilerThread_ = std::thread(&SystemProfilingFactory::profilerLoop, this);
+    }
+
+    void stopProfiling() {
+        if (!running_) return;
+        running_ = false;
+        if (profilerThread_.joinable()) {
+            profilerThread_.join();
+        }
+    }
+
+private:
+    void profilerLoop() {
+        while (running_) {
+            // e.g. every 2 seconds
+            std::this_thread::sleep_for(std::chrono::seconds(2));
+
+            // call the profiler
+            if (profiler_) {
+                profiler_->profileHardware(); 
+                // logs to CSV & returns formatted data
+            }
+        }
+    }
+
+private:
+    std::atomic<bool> running_;
+    std::thread       profilerThread_;
+    std::unique_ptr<IHardwareProfiler> profiler_;
+};
+
+/*
+
+Option B: Pull Model
+A “profiling thread” in your SystemProfilingFactory polls each component (SoC, camera, algorithm)
+ at a set interval, collecting their metrics. It merges them into a single row, logs them together.
+
+*/
+void SystemProfilingFactory::profilingLoop() {
+    while (running_) {
+        std::this_thread::sleep_for(interval);
+
+        // SoC data
+        auto socLine = soCProfiler_->collectStats();
+        
+        // Camera data
+        auto cameraLine = camera->getFrameStats(); // e.g. last-second FPS, dropped frames
+
+        // Algorithm data
+        auto algoLine = algorithm->getPerfStats(); // e.g. last-second processed frames, avg time
+
+        // Merge them into one CSV line
+        combinedCSVOutput( socLine, cameraLine, algoLine );
+    }
+}
+
+
