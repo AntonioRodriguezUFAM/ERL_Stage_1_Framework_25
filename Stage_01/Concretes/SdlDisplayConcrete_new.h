@@ -60,16 +60,20 @@ public:
      * @param origQueue SharedQueue of ZeroCopyFrameData for original frames
      * @param procQueue SharedQueue of ZeroCopyFrameData for processed frames
      */
+    // SdlDisplayConcrete(
+    //     std::shared_ptr<SharedQueue<std::shared_ptr<ZeroCopyFrameData>>> origQueue,
+    //     std::shared_ptr<SharedQueue<std::shared_ptr<ZeroCopyFrameData>>> procQueue,
+    //     std::shared_ptr<ISystemMetricsAggregator> aggregator  // DataConcrete to support SystemMetricsAggregatorImpl injection and push camera metrics in real-time using the aggregator
+    // );
     SdlDisplayConcrete(
-        std::shared_ptr<SharedQueue<std::shared_ptr<ZeroCopyFrameData>>> origQueue,
-        std::shared_ptr<SharedQueue<std::shared_ptr<ZeroCopyFrameData>>> procQueue,
-        std::shared_ptr<ISystemMetricsAggregator> aggregator  // DataConcrete to support SystemMetricsAggregatorImpl injection and push camera metrics in real-time using the aggregator
-    );
-
+    std::shared_ptr<SharedQueue<std::shared_ptr<ZeroCopyFrameData>>> origQueue,
+    std::shared_ptr<SharedQueue<std::shared_ptr<ZeroCopyFrameData>>> procQueue,
+    std::shared_ptr<ISystemMetricsAggregator> aggregator // DataConcrete to support SystemMetricsAggregatorImpl injection and push camera metrics in real-time using the aggregator
+    ) ;
     /**
      * @brief Destructor (calls closeDisplay if still running)
      */
-    ~SdlDisplayConcrete() override;
+    ~SdlDisplayConcrete() ;
 
     // ---------------- IDisplay Interface ----------------
 
@@ -231,21 +235,61 @@ private:
 
 // ====================== Implementation ======================
 
+// inline SdlDisplayConcrete::SdlDisplayConcrete(
+//     // MODIFICATION: Added explicit deleter for dummy buffer
+//     std::shared_ptr<SharedQueue<std::shared_ptr<ZeroCopyFrameData>>> origQueue,
+//     std::shared_ptr<SharedQueue<std::shared_ptr<ZeroCopyFrameData>>> procQueue,
+//     std::shared_ptr<ISystemMetricsAggregator> aggregator
+//     // DataConcrete to support SystemMetricsAggregatorImpl injection and push camera metrics in real-time using the aggregator
+// )
+//   : originalQueue_(std::move(origQueue))
+//   , processedQueue_(std::move(procQueue))
+//   , metricAggregator_(std::move(aggregator))
+//   , lastFrameTime_(std::chrono::steady_clock::now())
+//   , performanceCheckTime_(std::chrono::steady_clock::now())
+// {
+//     // Initialize with valid dummy data (gray YUYV)
+//     // MODIFICATION: Corrected dummy buffer initialization to use shared_ptr<void>
+//     int dummyWidth = 640;
+//     int dummyHeight = 480;
+//     size_t dummySize = dummyWidth * dummyHeight * 2; // YUYV: 2 bytes per pixel
+    
+//     auto dummyData = std::make_shared<std::vector<uint8_t>>(dummySize, 128); // Y=128, U=128, V=128 (gray)
+
+//     lastOriginal_ = std::make_shared<ZeroCopyFrameData>(
+//         dummyData,
+//         dummySize,
+//         dummyWidth,
+//         dummyHeight,
+//         0, // bufferIndex
+//         0  // frameNumber
+//     );
+//     lastProcessed_ = lastOriginal_;
+
+//     spdlog::debug("[SdlDisplayConcrete] Constructor complete.");
+// }
+
+
+
+//==============================================================================================================
+// In SdlDisplayConcrete constructor, make sure to initialize all members properly:
 inline SdlDisplayConcrete::SdlDisplayConcrete(
-    // MODIFICATION: Added explicit deleter for dummy buffer
     std::shared_ptr<SharedQueue<std::shared_ptr<ZeroCopyFrameData>>> origQueue,
     std::shared_ptr<SharedQueue<std::shared_ptr<ZeroCopyFrameData>>> procQueue,
     std::shared_ptr<ISystemMetricsAggregator> aggregator
-    // DataConcrete to support SystemMetricsAggregatorImpl injection and push camera metrics in real-time using the aggregator
 )
   : originalQueue_(std::move(origQueue))
   , processedQueue_(std::move(procQueue))
   , metricAggregator_(std::move(aggregator))
+  , running_(false)
+  , initialized_(false)
+  , displayWidth_(0)
+  , displayHeight_(0)
   , lastFrameTime_(std::chrono::steady_clock::now())
   , performanceCheckTime_(std::chrono::steady_clock::now())
+  , frameCounter_(0)
 {
     // Initialize with valid dummy data (gray YUYV)
-    // MODIFICATION: Corrected dummy buffer initialization to use shared_ptr<void>
     int dummyWidth = 640;
     int dummyHeight = 480;
     size_t dummySize = dummyWidth * dummyHeight * 2; // YUYV: 2 bytes per pixel
@@ -264,12 +308,25 @@ inline SdlDisplayConcrete::SdlDisplayConcrete(
 
     spdlog::debug("[SdlDisplayConcrete] Constructor complete.");
 }
+//==============================================================================================================
 
+
+// inline SdlDisplayConcrete::~SdlDisplayConcrete() {
+//     closeDisplay();
+//     spdlog::debug("[SdlDisplayConcrete] Destructor complete.");
+// }
+
+//==============================================================================================================
+// Close the display and destroy all SDL resources
 inline SdlDisplayConcrete::~SdlDisplayConcrete() {
-    closeDisplay();
+    try {
+        closeDisplay();
+    } catch (...) {
+        // Ignore exceptions in destructor
+    }
     spdlog::debug("[SdlDisplayConcrete] Destructor complete.");
 }
-
+//===============================================================================================================
 
 
 // 1) In the private section add a helper:
@@ -303,44 +360,121 @@ inline bool SdlDisplayConcrete::configure(const DisplayConfig& config) {
     return true;
 }
 
+// inline bool SdlDisplayConcrete::initializeDisplay(int width, int height) {
+//     spdlog::debug("[SdlDisplayConcrete] Initializing SDL display with size {}x{}", width, height);
+//     if (initialized_) {
+//         spdlog::warn("[SdlDisplayConcrete] Display is already initialized.");
+//         return true;
+//     }
+
+//     if (SDL_Init(SDL_INIT_VIDEO) < 0) {
+//         reportError(std::string("SDL_Init failed: ") + SDL_GetError());
+//         return false;
+//     }
+
+//     Uint32 windowFlags = SDL_WINDOW_SHOWN;
+//     if (config_.fullScreen) {
+//         windowFlags |= SDL_WINDOW_FULLSCREEN;
+//     }
+
+//     window_.reset(SDL_CreateWindow(
+//         config_.windowTitle.empty() ? "ERL Display" : config_.windowTitle.c_str(),
+//         SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED,
+//         width, height, windowFlags
+//     ));
+//     if (!window_) {
+//         reportError(std::string("SDL_CreateWindow failed: ") + SDL_GetError());
+//         SDL_Quit();
+//         return false;
+//     }
+
+//     renderer_.reset(SDL_CreateRenderer(window_.get(), -1,
+//         SDL_RENDERER_ACCELERATED | SDL_RENDERER_PRESENTVSYNC));
+//     if (!renderer_) {
+//         reportError(std::string("SDL_CreateRenderer failed: ") + SDL_GetError());
+//         window_.reset();
+//         SDL_Quit();
+//         return false;
+//     }
+
+//     // Create textures for original & processed frames
+//     try {
+//         initializeTextures(width, height);
+//     } catch (const std::exception& e) {
+//         reportError(std::string("Failed to initialize textures: ") + e.what());
+//         window_.reset();
+//         renderer_.reset();
+//         SDL_Quit();
+//         return false;
+//     }
+
+//     // Mark as initialized
+//     initialized_   = true;
+//     running_       = true;
+//     displayWidth_  = width;
+//     displayHeight_ = height;
+
+//     spdlog::info("[SdlDisplayConcrete] SDL display initialized: {}x{}", width, height);
+//     return true;
+// }
+
+//==============================================================================================================
 inline bool SdlDisplayConcrete::initializeDisplay(int width, int height) {
+    spdlog::debug("[SdlDisplayConcrete::initializeDisplay] Entering function. Target size = {}x{}", width, height);
+
     if (initialized_) {
         spdlog::warn("[SdlDisplayConcrete] Display is already initialized.");
         return true;
     }
 
+    spdlog::debug("[SdlDisplayConcrete] Calling SDL_Init...");
     if (SDL_Init(SDL_INIT_VIDEO) < 0) {
-        reportError(std::string("SDL_Init failed: ") + SDL_GetError());
+        const char* sdlError = SDL_GetError();
+        reportError(std::string("SDL_Init failed: ") + (sdlError ? sdlError : "unknown"));
         return false;
     }
 
     Uint32 windowFlags = SDL_WINDOW_SHOWN;
     if (config_.fullScreen) {
         windowFlags |= SDL_WINDOW_FULLSCREEN;
+        spdlog::debug("[SdlDisplayConcrete] Fullscreen mode enabled.");
     }
 
+    const char* title = config_.windowTitle.empty() ? "ERL Display" : config_.windowTitle.c_str();
+    spdlog::debug("[SdlDisplayConcrete] Creating window: '{}'", title);
+
     window_.reset(SDL_CreateWindow(
-        config_.windowTitle.empty() ? "ERL Display" : config_.windowTitle.c_str(),
+        title,
         SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED,
         width, height, windowFlags
     ));
+
     if (!window_) {
-        reportError(std::string("SDL_CreateWindow failed: ") + SDL_GetError());
+        const char* sdlError = SDL_GetError();
+        reportError(std::string("SDL_CreateWindow failed: ") + (sdlError ? sdlError : "unknown"));
         SDL_Quit();
         return false;
     }
 
+    spdlog::debug("[SdlDisplayConcrete] Window created at: {}", static_cast<const void*>(window_.get()));
+
+    spdlog::debug("[SdlDisplayConcrete] Creating SDL Renderer...");
     renderer_.reset(SDL_CreateRenderer(window_.get(), -1,
         SDL_RENDERER_ACCELERATED | SDL_RENDERER_PRESENTVSYNC));
+
     if (!renderer_) {
-        reportError(std::string("SDL_CreateRenderer failed: ") + SDL_GetError());
+        const char* sdlError = SDL_GetError();
+        reportError(std::string("SDL_CreateRenderer failed: ") + (sdlError ? sdlError : "unknown"));
         window_.reset();
         SDL_Quit();
         return false;
     }
 
+    spdlog::debug("[SdlDisplayConcrete] Renderer created at: {}", static_cast<const void*>(renderer_.get()));
+
     // Create textures for original & processed frames
     try {
+        spdlog::debug("[SdlDisplayConcrete] Initializing textures...");
         initializeTextures(width, height);
     } catch (const std::exception& e) {
         reportError(std::string("Failed to initialize textures: ") + e.what());
@@ -350,15 +484,20 @@ inline bool SdlDisplayConcrete::initializeDisplay(int width, int height) {
         return false;
     }
 
-    // Mark as initialized
     initialized_   = true;
     running_       = true;
     displayWidth_  = width;
     displayHeight_ = height;
 
-    spdlog::info("[SdlDisplayConcrete] SDL display initialized: {}x{}", width, height);
+    spdlog::info("[SdlDisplayConcrete] SDL display initialized successfully: {}x{}", width, height);
+    spdlog::debug("[SdlDisplayConcrete::initializeDisplay] Exiting function.");
+
     return true;
 }
+
+//==============================================================================================================
+
+
 
 inline void SdlDisplayConcrete::initializeTextures(int width, int height) {
     texOrig_.reset(SDL_CreateTexture(renderer_.get(),
@@ -403,185 +542,239 @@ inline bool SdlDisplayConcrete::is_Running() {
     return running_;
 }
 
-// inline void SdlDisplayConcrete::renderAndPollEvents() {
-//     // MODIFIED: Change 'const int' to 'size_t'
+// //====================================================================
+// void SdlDisplayConcrete::renderAndPollEvents() {
+
+//     spdlog::debug("[SdlDisplayConcrete] Entering renderAndPollEvents"); 
+
+//     // At the start of renderAndPollEvents
+//     spdlog::debug("[SdlDisplayConcrete] Queue sizes: originalQueue_={}, processedQueue_={}",
+//               originalQueue_ ? originalQueue_->size() : 0,
+//               processedQueue_ ? processedQueue_->size() : 0);
+
+//     // 1. Check if display is still running
 //     if (!running_) {
-//         spdlog::debug("[SdlDisplayConcrete] renderAndPollEvents called but not running.");
+//         spdlog::debug("[SdlDisplayConcrete] renderAndPollEvents called but display is not running.");
 //         return;
 //     }
-
-//     // 1. Process SDL events
+    
+//     // 2. Handle SDL events
 //     SDL_Event e;
 //     while (SDL_PollEvent(&e)) {
-//         if (e.type == SDL_QUIT ||
-//            (e.type == SDL_KEYDOWN && e.key.keysym.sym == SDLK_ESCAPE)) {
-//             spdlog::info("[SdlDisplayConcrete] Quit/ESC event received; stopping display.");
+//         if (e.type == SDL_QUIT || 
+//             (e.type == SDL_KEYDOWN && e.key.keysym.sym == SDLK_ESCAPE)) {
+//             spdlog::info("[SdlDisplayConcrete] Quit event received; stopping display.");
 //             running_ = false;
 //             return;
 //         }
 //     }
+//     if (!running_) {
+//         spdlog::debug("[SdlDisplayConcrete] renderAndPollEvents called but display is not running.");
+//         return;
+//     }
 
 //     auto frameStartTime = std::chrono::steady_clock::now();
 
-//     // 2. Try popping new frames from originalQueue_ and processedQueue_
+//     // 3. Attempt to pop new frames from each queue
+//     // Pop new frames
 //     std::shared_ptr<ZeroCopyFrameData> newOriginal, newProcessed;
-//     bool hasNewOriginal  = false;
-//     bool hasNewProcessed = false;
+//     bool hasNewOriginal = originalQueue_ ? originalQueue_->try_pop(newOriginal) : false;
+//     bool hasNewProcessed = processedQueue_ ? processedQueue_->try_pop(newProcessed) : false;
 
-//     if (originalQueue_) {
-//         hasNewOriginal = originalQueue_->try_pop(newOriginal);
+    
+
+//     // Enhance Queue Diagnostics to Add logging to detect queue emptiness:
+//     if (!hasNewOriginal && !hasNewProcessed) {
+//         //spdlog::warn("[SdlDisplayConcrete] No new frames from originalQueue_ or processedQueue_");
+//         spdlog::warn("[SdlDisplayConcrete] No new frames: originalQueue_={}, processedQueue_={}",
+//                  originalQueue_ ? originalQueue_->size() : 0,
+//                  processedQueue_ ? processedQueue_->size() : 0);
+//     } else {
+//         //spdlog::debug("[SdlDisplayConcrete] New frames: original={}, processed={}", hasNewOriginal, hasNewProcessed);
+//         spdlog::debug("[SdlDisplayConcrete] New frames: original={}, processed={}, frameNumbers={}/{}",
+//                   hasNewOriginal, hasNewProcessed,
+//                   hasNewOriginal ? newOriginal->frameNumber : -1,
+//                   hasNewProcessed ? newProcessed->frameNumber : -1);
 //     }
-//     if (processedQueue_) {
-//         hasNewProcessed = processedQueue_->try_pop(newProcessed);
-//     }
 
-//     // Decide which frames to use (fall back to last ones if none available)
-//     auto currentOriginal  = (hasNewOriginal && newOriginal) ? newOriginal : lastOriginal_;
-//     auto currentProcessed = (hasNewProcessed && newProcessed) ? newProcessed : lastProcessed_;
+//     // 4. Determine current frames with validity checks
+//     // Pop new frames
+//     std::shared_ptr<ZeroCopyFrameData> currentOriginal = hasNewOriginal && newOriginal ? 
+//         newOriginal : lastOriginal_;
+    
+//     std::shared_ptr<ZeroCopyFrameData> currentProcessed = hasNewProcessed && newProcessed ? 
+//         newProcessed : lastProcessed_;
 
-//     // If valid new frames, store them as last
-//     if (hasNewOriginal && currentOriginal) {
+//     // 5. Validate frames before processing - Enhance Frame Validation
+//     // bool validOriginal = currentOriginal && currentOriginal->dataPtr;
+//     // bool validProcessed = currentProcessed && currentProcessed->dataPtr;
+//     // Add checks for width, height, and size to ensure valid frames before processing
+//     bool validOriginal = currentOriginal && currentOriginal->dataPtr &&
+//                      currentOriginal->width > 0 && currentOriginal->height > 0 &&
+//                      currentOriginal->size == currentOriginal->width * currentOriginal->height * 2;
+//     bool validProcessed = currentProcessed && currentProcessed->dataPtr &&
+//                       currentProcessed->width > 0 && currentProcessed->height > 0 &&
+//                       currentProcessed->size == currentProcessed->width * currentProcessed->height * 2;
+
+//     // 6. Update last frames only if valid
+//     if (validOriginal) {
 //         lastOriginal_ = currentOriginal;
 //     }
-//     if (hasNewProcessed && currentProcessed) {
+//     if (validProcessed) {
 //         lastProcessed_ = currentProcessed;
 //     }
 
-//     // In SdlDisplayConcrete::renderAndPollEvents
-//     // 3a. Process Original Frame
-//     if (currentOriginal && currentOriginal->dataPtr) {
+//     // 7. Convert & update textures if frames are valid
+//     // bool originalUpdated = false;
+//    // bool processedUpdated = false;
+//     bool originalUpdated = validOriginal;
+//     bool processedUpdated = validProcessed;
+
+//     // 7a. Original frame processing
+//     if (validOriginal) {
 //         std::lock_guard<std::mutex> lock(stateMutex_);
-        
-//         // Calculate required buffer size FIRST
-//        // const int requiredSize = currentOriginal->width * currentOriginal->height * 3;
-//         // MODIFIED: Change 'const int' to 'size_t'
-//         const size_t requiredSize = currentOriginal->width * currentOriginal->height * 3;
-        
-//         // Only resize if needed (avoids unnecessary reallocations)
-//         if (origRgbBuffer_.size() < requiredSize) {
-//             origRgbBuffer_.resize(requiredSize);
-//         }
+//         try {
+//             // Convert YUYV to RGB
+//             origRgbBuffer_.resize(currentOriginal->width * currentOriginal->height * 3);
+//             yuyvToRGB(static_cast<const uint8_t*>(currentOriginal->dataPtr),
+//                       origRgbBuffer_.data(),
+//                       currentOriginal->width,
+//                       currentOriginal->height);
 
-//         // Perform conversion with validated buffer size
-//         yuyvToRGB(
-//             static_cast<const uint8_t*>(currentOriginal->dataPtr),
-//             origRgbBuffer_.data(),
-//             currentOriginal->width,
-//             currentOriginal->height
-//         );
-
-//         // Update texture if valid
-//         if (texOrig_) {
-//             SDL_UpdateTexture(texOrig_.get(), nullptr, origRgbBuffer_.data(),
-//                             currentOriginal->width * 3);
+//             // Update texture
+//             if (texOrig_ && SDL_UpdateTexture(texOrig_.get(), nullptr, origRgbBuffer_.data(),
+//                                      currentOriginal->width * 3) == 0) {
+//                 //originalUpdated = false;
+//                 originalUpdated = true; // Set to true if texture update was successful
+//             } else {
+//                 reportError("Failed to update original texture: " + std::string(SDL_GetError()));
+//                 originalUpdated = false;
+//             }
+//         } catch (const std::exception& e) {
+//             reportError("Original frame processing error: " + std::string(e.what()));
+//             originalUpdated = false;
 //         }
 //     }
 
-//     // 3b. Process Processed Frame
-//     if (currentProcessed && currentProcessed->dataPtr) {
+//     // 7b. Processed frame processing
+//     if (validProcessed) {
 //         std::lock_guard<std::mutex> lock(stateMutex_);
-        
-//         // Calculate required buffer size FIRST
-//         size_t requiredSize = currentProcessed->width * currentProcessed->height * 3;
-        
-//         // Only resize if needed
-//         if (procRgbBuffer_.size() < requiredSize) {
-//             procRgbBuffer_.resize(requiredSize);
-//         }
+//         try {
+//             // Convert YUYV to RGB
+//             procRgbBuffer_.resize(currentProcessed->width * currentProcessed->height * 3);
+//             yuyvToRGB(static_cast<const uint8_t*>(currentProcessed->dataPtr),
+//                       procRgbBuffer_.data(),
+//                       currentProcessed->width,
+//                       currentProcessed->height);
 
-//         // Perform conversion with validated buffer size
-//         yuyvToRGB(
-//             static_cast<const uint8_t*>(currentProcessed->dataPtr),
-//             procRgbBuffer_.data(),
-//             currentProcessed->width,
-//             currentProcessed->height
-//         );
-
-//         // Update texture if valid
-//         if (texProc_) {
-//             SDL_UpdateTexture(texProc_.get(), nullptr, procRgbBuffer_.data(),
-//                             currentProcessed->width * 3);
+//             // Update texture
+//             if (texProc_ && SDL_UpdateTexture(texProc_.get(), nullptr, procRgbBuffer_.data(),
+//                                      currentProcessed->width * 3) == 0) {
+//                 processedUpdated = true; // Set to true if texture update was successful
+//             } else {
+//                 reportError("Failed to update processed texture: " + std::string(SDL_GetError()));
+//                 originalUpdated = false;
+//             }
+//         } catch (const std::exception& e) {
+//             reportError("Processed frame processing error: " + std::string(e.what()));
+//             processedUpdated = false;
 //         }
 //     }
 
-
-//     // 4. Render
-//     renderFrame();
-
-
-//     // 5. Simple performance measurement
-//     frameCounter_++;
-//     auto frameEndTime = std::chrono::steady_clock::now();
-//     auto elapsedMs = std::chrono::duration_cast<std::chrono::milliseconds>(frameEndTime - frameStartTime).count();
-
-//     // Calculate latency as the time taken to render the current frame
-//     double renderLatencyMs = elapsedMs;
-
-//     // Calculate dropped frames as the difference between expected frames and rendered frames
-//     static int totalFramesExpected = 0;
-//     totalFramesExpected++;
-//     int droppedFrames = totalFramesExpected - frameCounter_;
-
-//     /**
-//      *  Explanation:
-//         Latency: renderLatencyMs is calculated as the time between the start and end of the render process for the current frame.
-//         Dropped Frames: totalFramesExpected is incremented each time the render loop runs, assuming that a frame should be rendered each iteration. 
-//         droppedFrames is the difference between totalFramesExpected and frameCounter_, which counts how many frames have actually been rendered.
-//      * 
-//      */
-
-//     // Log FPS periodically
-//     if (frameCounter_ % 60 == 0) {
-//         auto now = std::chrono::steady_clock::now();
-//         auto duration = std::chrono::duration_cast<std::chrono::milliseconds>(now - performanceCheckTime_).count();
-//         double fps = (60.0 * 1000.0) / (double)duration;
-//         spdlog::info("[SdlDisplayConcrete] ~FPS: {:.1f}", fps);
-//         performanceCheckTime_ = now;
+//     // 8. Render
+//     if (!renderer_) {
+//         spdlog::error("[SdlDisplayConcrete] Renderer is null, cannot render.");
+//         return;
 //     }
+//     SDL_SetRenderDrawColor(renderer_.get(), 128, 128, 128, 255); // Gray background
 
-//     // In SdlDisplayConcrete::renderAndPollEvents() (around line 348)
-//     // ------------------------------------------------------------------
-//     // CORRECTED CODE
-//     // ------------------------------------------------------------------
-//         // ... after rendering the frame ...
-//         // After rendering, push metrics to aggregator using the new V2 API
-//         if (metricAggregator_ && currentProcessed) {
-//             DisplayStats stats(std::chrono::system_clock::now());
-//             stats.renderTimeMs = std::chrono::duration_cast<std::chrono::microseconds>(frameEndTime - frameStartTime).count() / 1000.0;
-//             stats.latencyMs = renderLatencyMs;
-//             stats.droppedFrames = droppedFrames;
-//             // This call finalizes and logs the metrics for the given frame number
-//             metricAggregator_->mergeDisplay(currentProcessed->frameNumber, stats);
-//         }
-        
-//         // Throttle to ~60 FPS (simple approach)
-//         std::this_thread::sleep_for(std::chrono::milliseconds(16));
+//     SDL_RenderClear(renderer_.get());
 
-//     // After rendering, push metrics to aggregator
-//     // if (metricAggregator_) {
-//     //     SystemMetricsSnapshot snapshot;
-//     //     snapshot.timestamp = std::chrono::system_clock::now();
-//     //     snapshot.displayStats.latencyMs = renderLatencyMs;
-//     //     snapshot.displayStats.droppedFrames = droppedFrames;
-//     //     metricAggregator_->pushMetrics(snapshot.timestamp, [&](SystemMetricsSnapshot& snap) {
-//     //         snap.displayStats = snapshot.displayStats;
-//     //     });
+//     // Note: Ensures the display shows the last valid frames even if no new frames are available,
+//     // preventing a freeze on a single frame.
+//     //if (originalUpdated) {
+//     // if (texOrig_ && lastOriginal_ && lastOriginal_->dataPtr) {
+//     //     SDL_Rect rectLeft = {0, 0, displayWidth_ / 2, displayHeight_};
+//     //     SDL_RenderCopy(renderer_.get(), texOrig_.get(), nullptr, &rectLeft);
 //     // }
-
-
-//     // 6. Throttle to ~60 FPS (simple approach)
-//     std::this_thread::sleep_for(std::chrono::milliseconds(16));
+//     if (texOrig_ && originalUpdated && lastOriginal_ && lastOriginal_->dataPtr) {
+//     SDL_Rect rectLeft = {0, 0, displayWidth_ / 2, displayHeight_};
+//     SDL_RenderCopy(renderer_.get(), texOrig_.get(), nullptr, &rectLeft);
 // }
 
-//====================================================================
-void SdlDisplayConcrete::renderAndPollEvents() {
+//     //if (processedUpdated) {
+//     // if (texProc_ && lastProcessed_ && lastProcessed_->dataPtr) {
+//     //     SDL_Rect rectRight = {displayWidth_ / 2, 0, displayWidth_ / 2, displayHeight_};
+//     //     SDL_RenderCopy(renderer_.get(), texProc_.get(), nullptr, &rectRight);
+//     // }
+    
+//     if (texProc_ && processedUpdated && lastProcessed_ && lastProcessed_->dataPtr) {
+//     SDL_Rect rectRight = {displayWidth_ / 2, 0, displayWidth_ / 2, displayHeight_};
+//     SDL_RenderCopy(renderer_.get(), texProc_.get(), nullptr, &rectRight);
+//     }
+//     // Render the textures
+//     SDL_RenderPresent(renderer_.get());
 
+//     // 9. Performance metrics (only if we have valid processed frame)
+//     // if (validProcessed && metricAggregator_) {
+//     //     auto frameEndTime = std::chrono::steady_clock::now();
+//     //     auto elapsed = std::chrono::duration_cast<std::chrono::milliseconds>(
+//     //         frameEndTime - frameStartTime).count();
+
+//     // In step 9
+//     if ((validOriginal || validProcessed) && metricAggregator_) {
+//         auto frameEndTime = std::chrono::steady_clock::now();
+//         auto elapsed = std::chrono::duration_cast<std::chrono::milliseconds>(
+//             frameEndTime - frameStartTime).count();
+
+//         static uint64_t totalFramesExpected = 0;
+//         totalFramesExpected++;
+
+//         if (validOriginal || validProcessed) frameCounter_++;
+//         // Increment frame counter only if we have a valid processed frame
+//         // if (validProcessed) {
+//         //     frameCounter_++;
+//         // }
+
+//         // DisplayStats stats;
+//         // stats.timestamp = std::chrono::system_clock::now();
+//         // stats.renderTimeMs = static_cast<double>(elapsed);
+//         // stats.latencyMs = validOriginal ? 
+//         // std::chrono::duration_cast<std::chrono::milliseconds>(frameEndTime - currentOriginal->timestamp).count() : 0.0;
+//         // stats.droppedFrames = totalFramesExpected - frameCounter_;
+        
+//         // spdlog::debug("[SdlDisplayConcrete] Pushing DisplayStats: frame={}, renderTimeMs={:.2f}, latencyMs={:.2f}, droppedFrames={}",
+//         //             currentProcessed->frameNumber, stats.renderTimeMs, stats.latencyMs, stats.droppedFrames);
+//         // metricAggregator_->mergeDisplay(currentProcessed->frameNumber, stats);
+        
+//     //}
+
+//         DisplayStats stats;
+//         stats.timestamp = std::chrono::system_clock::now();
+//         stats.renderTimeMs = static_cast<double>(elapsed);
+//         //stats.latencyMs = validOriginal ? 
+//            // std::chrono::duration_cast<std::chrono::milliseconds>(frameEndTime - currentOriginal->timestamp).count() : 0.0;
+//         stats.latencyMs = 0.0; // Assuming no latency calculation for now
+//         stats.droppedFrames = totalFramesExpected - frameCounter_;
+    
+
+//         spdlog::debug("[SdlDisplayConcrete] Pushing DisplayStats: frame={}, renderTimeMs={:.2f}, latencyMs={:.2f}, droppedFrames={}",
+//                     currentProcessed->frameNumber, stats.renderTimeMs, stats.latencyMs, stats.droppedFrames);
+//         metricAggregator_->mergeDisplay(currentProcessed->frameNumber, stats);
+//     }
+//     // 10. Throttle to ~60 FPS
+//     // In step 10
+//     if (originalQueue_->size() > 10 || processedQueue_->size() > 10) {
+//         std::this_thread::sleep_for(std::chrono::milliseconds(16)); // Throttle only if queues are filling
+//     } else {
+//         spdlog::debug("[SdlDisplayConcrete] Skipping throttle due to low queue sizes");
+//     }
+//===========================================================================================================
+//                                   WORKING - TESTING
+//========================================================================================================================
+// Replace the renderAndPollEvents method in SdlDisplayConcrete with this corrected version:
+inline void SdlDisplayConcrete::renderAndPollEvents() {
     spdlog::debug("[SdlDisplayConcrete] Entering renderAndPollEvents"); 
-
-    // At the start of renderAndPollEvents
-    spdlog::debug("[SdlDisplayConcrete] Queue sizes: originalQueue_={}, processedQueue_={}",
-              originalQueue_ ? originalQueue_->size() : 0,
-              processedQueue_ ? processedQueue_->size() : 0);
 
     // 1. Check if display is still running
     if (!running_) {
@@ -599,53 +792,36 @@ void SdlDisplayConcrete::renderAndPollEvents() {
             return;
         }
     }
-    if (!running_) {
-        spdlog::debug("[SdlDisplayConcrete] renderAndPollEvents called but display is not running.");
-        return;
-    }
 
     auto frameStartTime = std::chrono::steady_clock::now();
 
-    // 3. Attempt to pop new frames from each queue
-    // Pop new frames
+    // 3. Attempt to pop new frames from each queue (do this without holding mutex)
     std::shared_ptr<ZeroCopyFrameData> newOriginal, newProcessed;
-    bool hasNewOriginal = originalQueue_ ? originalQueue_->try_pop(newOriginal) : false;
-    bool hasNewProcessed = processedQueue_ ? processedQueue_->try_pop(newProcessed) : false;
-
+    bool hasNewOriginal = false;
+    bool hasNewProcessed = false;
     
-
-    // Enhance Queue Diagnostics to Add logging to detect queue emptiness:
-    if (!hasNewOriginal && !hasNewProcessed) {
-        //spdlog::warn("[SdlDisplayConcrete] No new frames from originalQueue_ or processedQueue_");
-        spdlog::warn("[SdlDisplayConcrete] No new frames: originalQueue_={}, processedQueue_={}",
-                 originalQueue_ ? originalQueue_->size() : 0,
-                 processedQueue_ ? processedQueue_->size() : 0);
-    } else {
-        //spdlog::debug("[SdlDisplayConcrete] New frames: original={}, processed={}", hasNewOriginal, hasNewProcessed);
-        spdlog::debug("[SdlDisplayConcrete] New frames: original={}, processed={}, frameNumbers={}/{}",
-                  hasNewOriginal, hasNewProcessed,
-                  hasNewOriginal ? newOriginal->frameNumber : -1,
-                  hasNewProcessed ? newProcessed->frameNumber : -1);
+    if (originalQueue_) {
+        hasNewOriginal = originalQueue_->try_pop(newOriginal);
+    }
+    if (processedQueue_) {
+        hasNewProcessed = processedQueue_->try_pop(newProcessed);
     }
 
     // 4. Determine current frames with validity checks
-    // Pop new frames
     std::shared_ptr<ZeroCopyFrameData> currentOriginal = hasNewOriginal && newOriginal ? 
         newOriginal : lastOriginal_;
     
     std::shared_ptr<ZeroCopyFrameData> currentProcessed = hasNewProcessed && newProcessed ? 
         newProcessed : lastProcessed_;
 
-    // 5. Validate frames before processing - Enhance Frame Validation
-    // bool validOriginal = currentOriginal && currentOriginal->dataPtr;
-    // bool validProcessed = currentProcessed && currentProcessed->dataPtr;
-    // Add checks for width, height, and size to ensure valid frames before processing
+    // 5. Validate frames before processing
     bool validOriginal = currentOriginal && currentOriginal->dataPtr &&
                      currentOriginal->width > 0 && currentOriginal->height > 0 &&
-                     currentOriginal->size == currentOriginal->width * currentOriginal->height * 2;
+                     currentOriginal->size == static_cast<size_t>(currentOriginal->width * currentOriginal->height * 2);
+                     
     bool validProcessed = currentProcessed && currentProcessed->dataPtr &&
                       currentProcessed->width > 0 && currentProcessed->height > 0 &&
-                      currentProcessed->size == currentProcessed->width * currentProcessed->height * 2;
+                      currentProcessed->size == static_cast<size_t>(currentProcessed->width * currentProcessed->height * 2);
 
     // 6. Update last frames only if valid
     if (validOriginal) {
@@ -655,105 +831,88 @@ void SdlDisplayConcrete::renderAndPollEvents() {
         lastProcessed_ = currentProcessed;
     }
 
-    // 7. Convert & update textures if frames are valid
-    // bool originalUpdated = false;
-   // bool processedUpdated = false;
-    bool originalUpdated = validOriginal;
-    bool processedUpdated = validProcessed;
+    // 7. Process frames with proper mutex handling
+    bool originalUpdated = false;
+    bool processedUpdated = false;
 
     // 7a. Original frame processing
     if (validOriginal) {
-        std::lock_guard<std::mutex> lock(stateMutex_);
         try {
-            // Convert YUYV to RGB
-            origRgbBuffer_.resize(currentOriginal->width * currentOriginal->height * 3);
+            // Allocate RGB buffer outside of mutex lock
+            std::vector<uint8_t> tempRgbBuffer(currentOriginal->width * currentOriginal->height * 3);
+            
             yuyvToRGB(static_cast<const uint8_t*>(currentOriginal->dataPtr),
-                      origRgbBuffer_.data(),
+                      tempRgbBuffer.data(),
                       currentOriginal->width,
                       currentOriginal->height);
 
-            // Update texture
-            if (texOrig_ && SDL_UpdateTexture(texOrig_.get(), nullptr, origRgbBuffer_.data(),
-                                     currentOriginal->width * 3) == 0) {
-                //originalUpdated = false;
-                originalUpdated = true; // Set to true if texture update was successful
-            } else {
-                reportError("Failed to update original texture: " + std::string(SDL_GetError()));
-                originalUpdated = false;
+            // Update texture with mutex protection
+            {
+                std::lock_guard<std::mutex> lock(stateMutex_);
+                if (texOrig_ && SDL_UpdateTexture(texOrig_.get(), nullptr, tempRgbBuffer.data(),
+                                        currentOriginal->width * 3) == 0) {
+                    originalUpdated = true;
+                } else if (texOrig_) {
+                    reportError("Failed to update original texture: " + std::string(SDL_GetError()));
+                }
             }
         } catch (const std::exception& e) {
             reportError("Original frame processing error: " + std::string(e.what()));
-            originalUpdated = false;
         }
     }
 
     // 7b. Processed frame processing
     if (validProcessed) {
-        std::lock_guard<std::mutex> lock(stateMutex_);
         try {
-            // Convert YUYV to RGB
-            procRgbBuffer_.resize(currentProcessed->width * currentProcessed->height * 3);
+            // Allocate RGB buffer outside of mutex lock
+            std::vector<uint8_t> tempRgbBuffer(currentProcessed->width * currentProcessed->height * 3);
+            
             yuyvToRGB(static_cast<const uint8_t*>(currentProcessed->dataPtr),
-                      procRgbBuffer_.data(),
+                      tempRgbBuffer.data(),
                       currentProcessed->width,
                       currentProcessed->height);
 
-            // Update texture
-            if (texProc_ && SDL_UpdateTexture(texProc_.get(), nullptr, procRgbBuffer_.data(),
-                                     currentProcessed->width * 3) == 0) {
-                processedUpdated = true; // Set to true if texture update was successful
-            } else {
-                reportError("Failed to update processed texture: " + std::string(SDL_GetError()));
-                originalUpdated = false;
+            // Update texture with mutex protection
+            {
+                std::lock_guard<std::mutex> lock(stateMutex_);
+                if (texProc_ && SDL_UpdateTexture(texProc_.get(), nullptr, tempRgbBuffer.data(),
+                                        currentProcessed->width * 3) == 0) {
+                    processedUpdated = true;
+                } else if (texProc_) {
+                    reportError("Failed to update processed texture: " + std::string(SDL_GetError()));
+                }
             }
         } catch (const std::exception& e) {
             reportError("Processed frame processing error: " + std::string(e.what()));
-            processedUpdated = false;
         }
     }
 
-    // 8. Render
-    if (!renderer_) {
-        spdlog::error("[SdlDisplayConcrete] Renderer is null, cannot render.");
-        return;
+    // 8. Render with mutex protection
+    {
+        std::lock_guard<std::mutex> lock(stateMutex_);
+        if (!renderer_) {
+            spdlog::error("[SdlDisplayConcrete] Renderer is null, cannot render.");
+            return;
+        }
+        
+        SDL_SetRenderDrawColor(renderer_.get(), 128, 128, 128, 255); // Gray background
+        SDL_RenderClear(renderer_.get());
+
+        if (texOrig_ && originalUpdated && lastOriginal_ && lastOriginal_->dataPtr) {
+            SDL_Rect rectLeft = {0, 0, displayWidth_ / 2, displayHeight_};
+            SDL_RenderCopy(renderer_.get(), texOrig_.get(), nullptr, &rectLeft);
+        }
+
+        if (texProc_ && processedUpdated && lastProcessed_ && lastProcessed_->dataPtr) {
+            SDL_Rect rectRight = {displayWidth_ / 2, 0, displayWidth_ / 2, displayHeight_};
+            SDL_RenderCopy(renderer_.get(), texProc_.get(), nullptr, &rectRight);
+        }
+        
+        SDL_RenderPresent(renderer_.get());
     }
-    SDL_SetRenderDrawColor(renderer_.get(), 128, 128, 128, 255); // Gray background
 
-    SDL_RenderClear(renderer_.get());
-
-    // Note: Ensures the display shows the last valid frames even if no new frames are available,
-    // preventing a freeze on a single frame.
-    //if (originalUpdated) {
-    // if (texOrig_ && lastOriginal_ && lastOriginal_->dataPtr) {
-    //     SDL_Rect rectLeft = {0, 0, displayWidth_ / 2, displayHeight_};
-    //     SDL_RenderCopy(renderer_.get(), texOrig_.get(), nullptr, &rectLeft);
-    // }
-    if (texOrig_ && originalUpdated && lastOriginal_ && lastOriginal_->dataPtr) {
-    SDL_Rect rectLeft = {0, 0, displayWidth_ / 2, displayHeight_};
-    SDL_RenderCopy(renderer_.get(), texOrig_.get(), nullptr, &rectLeft);
-}
-
-    //if (processedUpdated) {
-    // if (texProc_ && lastProcessed_ && lastProcessed_->dataPtr) {
-    //     SDL_Rect rectRight = {displayWidth_ / 2, 0, displayWidth_ / 2, displayHeight_};
-    //     SDL_RenderCopy(renderer_.get(), texProc_.get(), nullptr, &rectRight);
-    // }
-    
-    if (texProc_ && processedUpdated && lastProcessed_ && lastProcessed_->dataPtr) {
-    SDL_Rect rectRight = {displayWidth_ / 2, 0, displayWidth_ / 2, displayHeight_};
-    SDL_RenderCopy(renderer_.get(), texProc_.get(), nullptr, &rectRight);
-    }
-    // Render the textures
-    SDL_RenderPresent(renderer_.get());
-
-    // 9. Performance metrics (only if we have valid processed frame)
-    // if (validProcessed && metricAggregator_) {
-    //     auto frameEndTime = std::chrono::steady_clock::now();
-    //     auto elapsed = std::chrono::duration_cast<std::chrono::milliseconds>(
-    //         frameEndTime - frameStartTime).count();
-
-    // In step 9
-    if ((validOriginal || validProcessed) && metricAggregator_) {
+    // 9. Performance metrics
+    if ((validOriginal || validProcessed) && metricAggregator_ && currentProcessed) {
         auto frameEndTime = std::chrono::steady_clock::now();
         auto elapsed = std::chrono::duration_cast<std::chrono::milliseconds>(
             frameEndTime - frameStartTime).count();
@@ -761,47 +920,27 @@ void SdlDisplayConcrete::renderAndPollEvents() {
         static uint64_t totalFramesExpected = 0;
         totalFramesExpected++;
 
-        if (validOriginal || validProcessed) frameCounter_++;
-        // Increment frame counter only if we have a valid processed frame
-        // if (validProcessed) {
-        //     frameCounter_++;
-        // }
-
-        // DisplayStats stats;
-        // stats.timestamp = std::chrono::system_clock::now();
-        // stats.renderTimeMs = static_cast<double>(elapsed);
-        // stats.latencyMs = validOriginal ? 
-        // std::chrono::duration_cast<std::chrono::milliseconds>(frameEndTime - currentOriginal->timestamp).count() : 0.0;
-        // stats.droppedFrames = totalFramesExpected - frameCounter_;
-        
-        // spdlog::debug("[SdlDisplayConcrete] Pushing DisplayStats: frame={}, renderTimeMs={:.2f}, latencyMs={:.2f}, droppedFrames={}",
-        //             currentProcessed->frameNumber, stats.renderTimeMs, stats.latencyMs, stats.droppedFrames);
-        // metricAggregator_->mergeDisplay(currentProcessed->frameNumber, stats);
-        
-    //}
-
         DisplayStats stats;
         stats.timestamp = std::chrono::system_clock::now();
         stats.renderTimeMs = static_cast<double>(elapsed);
-        //stats.latencyMs = validOriginal ? 
-           // std::chrono::duration_cast<std::chrono::milliseconds>(frameEndTime - currentOriginal->timestamp).count() : 0.0;
-        stats.latencyMs = 0.0; // Assuming no latency calculation for now
+        stats.latencyMs = 0.0;
         stats.droppedFrames = totalFramesExpected - frameCounter_;
     
+        if (validProcessed) frameCounter_++;
 
         spdlog::debug("[SdlDisplayConcrete] Pushing DisplayStats: frame={}, renderTimeMs={:.2f}, latencyMs={:.2f}, droppedFrames={}",
                     currentProcessed->frameNumber, stats.renderTimeMs, stats.latencyMs, stats.droppedFrames);
+        
         metricAggregator_->mergeDisplay(currentProcessed->frameNumber, stats);
     }
-    // 10. Throttle to ~60 FPS
-    // In step 10
-    if (originalQueue_->size() > 10 || processedQueue_->size() > 10) {
-        std::this_thread::sleep_for(std::chrono::milliseconds(16)); // Throttle only if queues are filling
-    } else {
-        spdlog::debug("[SdlDisplayConcrete] Skipping throttle due to low queue sizes");
+    
+    // 10. Throttle if needed
+    if (originalQueue_ && processedQueue_ && 
+        (originalQueue_->size() > 10 || processedQueue_->size() > 10)) {
+        std::this_thread::sleep_for(std::chrono::milliseconds(16));
     }
 }
-//==================================================================
+//====================================================================================
 
 // Modification (2025-06-01 07:48 PM -04): Added renderFrame method implementation
 inline void SdlDisplayConcrete::renderFrame_1(void* dataPtr, int width, int height) {
@@ -858,18 +997,37 @@ inline void SdlDisplayConcrete::setErrorCallback(std::function<void(const std::s
     errorCallback_ = std::move(callback);
 }
 
+// inline void SdlDisplayConcrete::closeDisplay() {
+//     running_ = false;
+//     destroySDLResources();
+//     // Reset unique_ptrs to ensure proper cleanup
+//     texOrig_.reset();
+//     texProc_.reset();
+//     renderer_.reset();
+//     window_.reset();
+//     SDL_Quit();
+//     initialized_ = false;
+//     spdlog::info("[SdlDisplayConcrete] Display closed.");
+// }
+//===============================================================================================================
 inline void SdlDisplayConcrete::closeDisplay() {
     running_ = false;
-    destroySDLResources();
-    // Reset unique_ptrs to ensure proper cleanup
-    texOrig_.reset();
-    texProc_.reset();
-    renderer_.reset();
-    window_.reset();
+    
+    // Destroy SDL resources with proper locking order
+    {
+        std::lock_guard<std::mutex> lock(stateMutex_);
+        texOrig_.reset();
+        texProc_.reset();
+        renderer_.reset();
+        window_.reset();
+    }
+    
     SDL_Quit();
     initialized_ = false;
     spdlog::info("[SdlDisplayConcrete] Display closed.");
 }
+//===============================================================================================================
+
 
 inline void SdlDisplayConcrete::yuyvToRGB(const uint8_t* yuyv, uint8_t* rgb, int width, int height) {
     auto clamp = [](int x) { return (x < 0) ? 0 : (x > 255 ? 255 : x); };

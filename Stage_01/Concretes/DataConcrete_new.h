@@ -2195,19 +2195,36 @@ inline bool DataConcrete::openDevice(const std::string& path) {
 }
 
 // ------------------------  PRIVATE HELPER  ------------------------
+// inline bool DataConcrete::forceReleaseDevice() {
+//     spdlog::info("[DataConcrete] forceReleaseDevice()  clearing any previous stream");
+//     v4l2_buf_type type = V4L2_BUF_TYPE_VIDEO_CAPTURE;
+//     if (ioctl(fd_, VIDIOC_STREAMOFF, &type) == 0) {
+//         spdlog::debug("[DataConcrete] Previous stream stopped.");
+//     }
+//     v4l2_requestbuffers req_clear{};
+//     req_clear.count  = 0;
+//     req_clear.type   = V4L2_BUF_TYPE_VIDEO_CAPTURE;
+//     req_clear.memory = V4L2_MEMORY_MMAP;
+//     ioctl(fd_, VIDIOC_REQBUFS, &req_clear);  // ignore result  best-effort
+//     return true;
+// }
+
 inline bool DataConcrete::forceReleaseDevice() {
     spdlog::info("[DataConcrete] forceReleaseDevice()  clearing any previous stream");
-    v4l2_buf_type type = V4L2_BUF_TYPE_VIDEO_CAPTURE;
-    if (ioctl(fd_, VIDIOC_STREAMOFF, &type) == 0) {
-        spdlog::debug("[DataConcrete] Previous stream stopped.");
+    v4l2_buf_type type_= V4L2_BUF_TYPE_VIDEO_CAPTURE;
+    
+    if (streaming_) {
+        ioctl(fd_, VIDIOC_STREAMOFF, &type_);
+        streaming_ = false;
     }
-    v4l2_requestbuffers req_clear{};
-    req_clear.count  = 0;
-    req_clear.type   = V4L2_BUF_TYPE_VIDEO_CAPTURE;
-    req_clear.memory = V4L2_MEMORY_MMAP;
-    ioctl(fd_, VIDIOC_REQBUFS, &req_clear);  // ignore result  best-effort
+    if (fd_ > 0) {
+        close(fd_);
+        fd_ = -1;
+    }
+    spdlog::info("Device properly released.");
     return true;
 }
+
 
 inline bool DataConcrete::configure(const CameraConfig& config) {
     try {
@@ -2231,9 +2248,10 @@ inline bool DataConcrete::configure(const CameraConfig& config) {
         }
 
         cameraConfig_ = config;
+        //spdlog::info("[DataConcrete] Camera configuration set: {}x{}.", config.width, config.height);
 
           // 1. Force-release any orphaned session
-        forceReleaseDevice();
+        //forceReleaseDevice();
 
         // 2. Attempt to set YUYV (primary format)
         

@@ -478,6 +478,9 @@ void signal_handler(int signum) {
         lynsyn_prerelease();
         lynsyn_release();
     }
+    spdlog::info("Lynsyn resources released. Stopping camera capture and shutting down...");
+    //resources.camera-> forceStopCapture();
+    //resources.camera-> stopCapture();
     g_shutdown_flag = true;
 }
 // formatTimestamp function implementation
@@ -515,10 +518,23 @@ int main(int argc, char* argv[]) {
         std::unique_ptr<SdlDisplayConcrete> display;
         std::unique_ptr<LynsynMonitorConcrete> powerMon;
         std::unique_ptr<SoCConcrete> soc;
+        // ~PipelineResources() {
+        //     if (powerMon) powerMon->stop();
+        //     if (tm) tm->shutdown();
+        // }
+        // In PipelineResources destructor
         ~PipelineResources() {
-            if (powerMon) powerMon->stop();
-            if (tm) tm->shutdown();
-        }
+            try {
+                if (powerMon) powerMon->stop();
+                if (camera) camera->stopCapture();
+                if (algorithm) algorithm->stopAlgorithm();
+                if (display) display->closeDisplay();
+                if (tm) tm->shutdown();
+            } catch (...) {
+                // Log but don't let exceptions escape from destructor
+                spdlog::error("Error during resource cleanup");
+            }
+}
     } resources;
 
     json config;
@@ -628,6 +644,10 @@ try {
         }
         spdlog::info("SoC initialized. Pass.");
 
+
+//================================================================================================
+//                 power monitor
+//=======================================================================================================
         spdlog::info("Power monitor Stating.");
         resources.powerMon = std::make_unique<LynsynMonitorConcrete>(agg, *resources.tm);
         spdlog::info("Power monitor Lynsysn Configure.");
@@ -639,7 +659,16 @@ try {
             config["LynsynMonitorConfig"].value("startBreakpoint", 0ULL),
             config["LynsynMonitorConfig"].value("endBreakpoint", 0ULL)
         };
-       
+       spdlog::debug("[LynsynMonitorConfig] Lynsyn Monitor Config: {{PASS !!}}"
+              "\n outputCSV: {}"
+              "\n periodSampling: {}"
+              "\n durationSec: {}"
+              "\n coreMask: {}"
+              "\n startBreakpoint: {}"
+              "\n endBreakpoint: {}",
+              lynCfg.outputCSV, lynCfg.periodSampling, lynCfg.durationSec,
+              lynCfg.coreMask, lynCfg.startBreakpoint, lynCfg.endBreakpoint);
+
         // ====================================================================================
         // MODIFICATION: Explicitly handle Lynsyn initialization failure and allow continuation
         // ====================================================================================
@@ -659,14 +688,14 @@ try {
             });
             resources.powerMon->startMonitoring();
             spdlog::info("LynsynMonitor initialized and started. Pass.");
-            spdlog::info("LynsynMonitor initialized and started successfully.");
+           
         }
         if (!lynsynInitialized) {
             spdlog::warn("Lynsyn initialization failed after multiple attempts. The application will continue without power monitoring.");
         }
          // ... Camera initialization follows ...
         // Camera initialization
-        spdlog::info("[DataConcrete] Camera Starting.");
+        spdlog::info("[DataConcrete] Camera initialization.");
         resources.camera = std::make_unique<DataConcrete>(cam2Alg, cam2Disp, agg);
         spdlog::info("[DataConcrete] Camera Configure.");
         CameraConfig camCfg{
@@ -676,8 +705,9 @@ try {
             stringToPixelFormat(config["CameraConfig"].value("pixelFormat", "YUYV"))
         };
         if (!resources.camera->openDevice("/dev/video0") ||
-            !resources.camera->configure(camCfg) ||
-            !resources.camera->startCapture()) {
+            !resources.camera->configure(camCfg) //||
+           // !resources.camera->startCapture() //// should be startCapture   or wait for the algorithm to be ready?
+            ) {
             throw std::runtime_error("Camera initialization failed");
         }
         spdlog::info("[DataConcrete] Camera initialized and capture started. Pass.");
@@ -686,7 +716,9 @@ try {
         spdlog::info("[AlgorithmConcrete] Algorithm Starting.");
         spdlog::debug("[AlgorithmConcrete] Cam2Alg status:Size {}.",cam2Alg->size());
         spdlog::debug("[AlgorithmConcrete] Cam2Alg status size: {}.",alg2Disp->size());
+
         resources.algorithm = std::make_unique<AlgorithmConcrete>(cam2Alg, alg2Disp, *resources.tm, agg);
+
         AlgorithmConfig algCfg{
             config["AlgorithmConfig"].value("concurrencyLevel", 4),
             stringToAlgorithmType(config["AlgorithmConfig"].value("algorithmType", "Invert")),
@@ -698,8 +730,30 @@ try {
             config["AlgorithmConfig"].value("useGPU", false),
             OpticalFlowConfig{}
         };
+        // Ensure all resources (queues, aggregators, etc.) are fully initialized before starting threads.
+        if (!cam2Alg || !alg2Disp || !agg) {
+            if(!cam2Alg) spdlog::debug("[AlgorithmConcrete] Cam2Alg queue is not initialized");
+            if(!alg2Disp) spdlog::debug("[AlgorithmConcrete] Alg2Disp queue is not initialized");
+            if(!agg) spdlog::debug("[AlgorithmConcrete] Aggregator is not initialized");
+            throw std::runtime_error("[AlgorithmConcrete]  Queues or aggregator not properly initialized");
+        }
+        spdlog::info("[DataConcrete] Camera Starting !!!!!.");
+        resources.camera->startCapture(); // should be startCapture   or wait for the algorithm to be ready?
+        // Add a small delay to ensure camera is fully started before algorithm begins processing
+        std::this_thread::sleep_for(std::chrono::milliseconds(100));
+        spdlog::info("[AlgorithmConcrete] Algorithm Start!!!!!!.");
         resources.algorithm->startAlgorithm();
+
+        //resources.algorithm->startAlgorithm();
         spdlog::info("Algorithm initialized and started. Pass.");
+
+
+        // Ensure all resources (queues, aggregators, etc.) are fully initialized before starting threads.
+        if (!cam2Alg || !alg2Disp || !agg) {
+            if(!cam2Alg) spdlog::debug("[SdlDisplayConcrete] Cam2Alg queue is not initialized");
+            if(!alg2Disp) spdlog::debug("[SdlDisplayConcrete] Alg2Disp queue is not initialized");
+            if(!agg) spdlog::debug("[SdlDisplayConcrete] Aggregator is not initialized");
+            throw std::runtime_error("[SdlDisplayConcrete] Queues or aggregator not properly initialized");}
 
         resources.display = std::make_unique<SdlDisplayConcrete>(cam2Disp, alg2Disp, agg);
         DisplayConfig dspCfg(
@@ -708,6 +762,9 @@ try {
             config["DisplayConfig"].value("fullscreen", false),
             "Pipeline Display"
         );
+        spdlog::info("[DisplayConfig] Display Initialization !!!!.");
+        spdlog::debug("[DisplayConfig] Display status:Width {} Height {}.",dspCfg.width,dspCfg.height);
+
         if (!resources.display->initializeDisplay(dspCfg.width, dspCfg.height)) throw std::runtime_error("Display initialization failed");
         spdlog::info("[DisplayConfig] Display initialized. Pass.");
 
@@ -731,11 +788,16 @@ try {
         // MODIFICATION: Explicitly handle Lynsyn initialization failure and allow continuation
         // ====================================================================================
 
+        // Give components time to initialize properly
+        std::this_thread::sleep_for(std::chrono::milliseconds(100));
+
         // In Main
         try {
             // ... inside the try block in main() ...
         spdlog::info("[Main] Main loop starting... Here !!");
-        while (resources.display->is_Running() && !g_shutdown_flag) {
+        // In your main function's main loop, add these improvements:
+        while (resources.display && resources.display->is_Running() && !g_shutdown_flag) {
+        //while (resources.display->is_Running() && !g_shutdown_flag) {
             spdlog::debug("[Main] Main Display is Running.");
             auto frameStart = std::chrono::steady_clock::now();
             if (paused) {
@@ -762,31 +824,49 @@ try {
 
             // Log metrics for the frame
             agg->logFrame(currentFrame);
+//=================================================================================================
+            // // Check component health
+            // if (!resources.camera->isStreaming()) {
+            //     spdlog::error("[Main] Camera streaming stopped unexpectedly");
+            //     break;
+            // }
+            //  spdlog::info("[Main] Camera streaming checked. Pass."); // Too verbose
 
-            // Check component health
-            if (!resources.camera->isStreaming()) {
+            //  // Check if algorithm is running
+            //  if (!resources.algorithm->isRunning()) {
+            // spdlog::error("[Main] Algorithm stopped unexpectedly");
+            // break;
+            // }
+
+            // // Check if power Monitor is running
+            // // if (resources.powerMon && !resources.powerMon->isRunning()) {
+            // //     spdlog::warn("Lynsyn monitor stopped unexpectedly");
+            // // }
+
+            //  // Check if power Monitor is running
+            // if (lynsynInitialized && !resources.powerMon->isRunning()) {
+            //     spdlog::warn("[Main] Lynsyn monitor stopped unexpectedly.");
+            //     // Optionally, you could try to restart it or just prevent this message from repeating.
+            //     lynsynInitialized = false; // Prevent this warning from repeating
+            // }
+//======================================================================================================
+        // Check component health with better error handling
+            if (resources.camera && !resources.camera->isStreaming()) {
                 spdlog::error("[Main] Camera streaming stopped unexpectedly");
                 break;
             }
-             spdlog::info("[Main] Camera streaming checked. Pass."); // Too verbose
-
-             // Check if algorithm is running
-             if (!resources.algorithm->isRunning()) {
-            spdlog::error("[Main] Algorithm stopped unexpectedly");
-            break;
+            
+            if (resources.algorithm && !resources.algorithm->isRunning()) {
+                spdlog::error("[Main] Algorithm stopped unexpectedly");
+                break;
             }
 
-            // Check if power Monitor is running
-            // if (resources.powerMon && !resources.powerMon->isRunning()) {
-            //     spdlog::warn("Lynsyn monitor stopped unexpectedly");
-            // }
-
-             // Check if power Monitor is running
-            if (lynsynInitialized && !resources.powerMon->isRunning()) {
+            // Check if power Monitor is running (only if it was initialized)
+            if (lynsynInitialized && resources.powerMon && !resources.powerMon->isRunning()) {
                 spdlog::warn("[Main] Lynsyn monitor stopped unexpectedly.");
-                // Optionally, you could try to restart it or just prevent this message from repeating.
                 lynsynInitialized = false; // Prevent this warning from repeating
             }
+
             // ====================================================================================
             // END OF MODIFICATIONS
             // ====================================================================================
@@ -854,7 +934,52 @@ try {
             spdlog::info("Metrics exported successfully. Pass.");
         }
 
+    // } catch (const std::exception& e) {
+    //     spdlog::error("Fatal error: {}", e.what());
+    //     if (resources.powerMon) resources.powerMon->stop();
+    //     if (resources.tm) resources.tm->shutdown();
+    //     {
+    //         LynsynMonitorConcrete::UsbGuard guard(nullptr); // Fallback USB cleanup
+    //     }
+    //     return 1;
+    // }
+
+    // add proper cleanup and release resources
+    // At the end of your main function, add explicit cleanup:
+    spdlog::info("Shutting down pipeline...");
+    try {
+        if (resources.powerMon) {
+            resources.powerMon->stop();
+            resources.powerMon.reset();
+        }
+        if (resources.camera) {
+            resources.camera->stopCapture();
+            resources.camera.reset();
+        }
+        if (resources.algorithm) {
+            resources.algorithm->stopAlgorithm();
+            resources.algorithm.reset();
+        }
+        if (resources.display) {
+            resources.display->closeDisplay();
+            resources.display.reset();
+        }
+        if (resources.tm) {
+            resources.tm->shutdown();
+            resources.tm.reset();
+        }
+        if (resources.soc) {
+            resources.soc.reset();
+        }
+        
+        spdlog::info("Pipeline shutdown completed");
     } catch (const std::exception& e) {
+        spdlog::error("Error during shutdown: {}", e.what());
+    }
+        spdlog::info("Pipeline test completed successfully");
+        return 0;
+}
+  catch (const std::exception& e) {
         spdlog::error("Fatal error: {}", e.what());
         if (resources.powerMon) resources.powerMon->stop();
         if (resources.tm) resources.tm->shutdown();
@@ -863,9 +988,4 @@ try {
         }
         return 1;
     }
-
-    spdlog::info("Pipeline test completed successfully");
-    return 0;
 }
-
-

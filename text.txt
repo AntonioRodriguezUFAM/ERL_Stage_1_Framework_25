@@ -1,45 +1,11 @@
 
 ## Run time logs -  to evalute funcionality
-~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-In file included from /home/ansorosa/Desktop/CODE_REPOSITORIO/ERL_Stage_1_Framework_24/ERL_Stage_1_Framework_24/Stage_01/Concretes/LynsynMonitorConcrete.h:1261,
-                 from /home/ansorosa/Desktop/CODE_REPOSITORIO/ERL_Stage_1_Framework_24/ERL_Stage_1_Framework_24/SampleTestIntegrationCode_v9.cpp:8:
-/usr/include/libusb-1.0/libusb.h: At global scope:
-/usr/include/libusb-1.0/libusb.h:736:3: warning: ISO C++ forbids zero-size array ‘dev_capability_data’ [-Wpedantic]
-  736 |  [0] /* non-standard, but usually working code */
-      |   ^
-/usr/include/libusb-1.0/libusb.h:767:3: warning: ISO C++ forbids zero-size array ‘dev_capability’ [-Wpedantic]
-  767 |  [0] /* non-standard, but usually working code */
-      |   ^
-/usr/include/libusb-1.0/libusb.h:1263:3: warning: ISO C++ forbids zero-size array ‘iso_packet_desc’ [-Wpedantic]
- 1263 |  [0] /* non-standard, but usually working code */
-      |   ^
+
+                   ~~^~~~~~~~
 [ 83%] Linking CUDA device code CMakeFiles/MySystem.dir/cmake_device_link.o
 [100%] Linking CXX executable MySystem
 [100%] Built target MySystem
 ansorosa@jetson:~/Desktop/CODE_REPOSITORIO/ERL_Stage_1_Framework_24/ERL_Stage_1_Framework_24/build$ clear
-ansorosa@jetson:~/Desktop/CODE_REPOSITORIO/ERL_Stage_1_Framework_24/ERL_Stage_1_Framework_24/build$ clear
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
 ansorosa@jetson:~/Desktop/CODE_REPOSITORIO/ERL_Stage_1_Framework_24/ERL_Stage_1_Framework_24/build$ sudo gdb ./MySystem
 [sudo] password for ansorosa: 
@@ -63,209 +29,209 @@ Reading symbols from ./MySystem...
 Starting program: /home/ansorosa/Desktop/CODE_REPOSITORIO/ERL_Stage_1_Framework_24/ERL_Stage_1_Framework_24/build/MySystem 
 [Thread debugging using libthread_db enabled]
 Using host libthread_db library "/lib/aarch64-linux-gnu/libthread_db.so.1".
-[2025-08-04 01:01:35.135] [info] Debug logging enabled
-[2025-08-04 01:01:35.136] [info] Starting ZeroCopy Pipeline Test at 2025-08-04 01:01:35.135
-[2025-08-04 01:01:35.139] [info] Loaded configuration from config.json
-[2025-08-04 01:01:35.139] [info] Validating configurations...
-[2025-08-04 01:01:35.139] [debug] Validating MetricsConfig
-[2025-08-04 01:01:35.139] [info] Created directory: /tmp/build
-[2025-08-04 01:01:35.139] [info] Metrics config validation Passed.
-[2025-08-04 01:01:35.140] [debug]  [Validation::CameraConfig] Validating CameraConfig
-[2025-08-04 01:01:35.140] [info] Camera config validation Passed.
-[2025-08-04 01:01:35.140] [debug] Validating DisplayConfig
-[2025-08-04 01:01:35.140] [info] Display config validation Passed.
-[2025-08-04 01:01:35.140] [debug] Validating AlgorithmConfig
-[2025-08-04 01:01:35.140] [debug] [Utility] Converting algorithm type string: Invert
-[2025-08-04 01:01:35.140] [info] Algorithm config validation Passed.
-[2025-08-04 01:01:35.140] [debug] Validating LynsynConfig
-[2025-08-04 01:01:35.140] [info] Lynsyn config validation Passed.
-[2025-08-04 01:01:35.140] [debug] Validating SoCConfig
-[2025-08-04 01:01:35.140] [info] SoC config validation Passed.
-[2025-08-04 01:01:35.140] [debug] Validating ProfilingConfig
-[2025-08-04 01:01:35.140] [info] Profiling config validation Passed.
-[2025-08-04 01:01:35.140] [debug] Validating SystemBehavior
-[2025-08-04 01:01:35.140] [info] System behavior validation Passed.
-[2025-08-04 01:01:35.140] [info] Run duration set to 150 seconds
-[2025-08-04 01:01:35.140] [debug] [Aggregator Constructor] expectsPower=false
-[2025-08-04 01:01:35.140] [info] SystemMetricsAggregator initialized. Pass.
-[2025-08-04 01:01:35.140] [info] Initializing SharedQueues...
-[2025-08-04 01:01:35.140] [info] [SharedQueue] Initialized with maxSize: 100.
-[2025-08-04 01:01:35.140] [info] [SharedQueue] Initialized with maxSize: 100.
-[2025-08-04 01:01:35.140] [info] [SharedQueue] Initialized with maxSize: 200.
-[2025-08-04 01:01:35.140] [info] SharedQueues initialized. Pass.
-[2025-08-04 01:01:35.140] [debug] Validating queue capacity for 30 FPS
-[2025-08-04 01:01:35.140] [info] Queues initialized with capacities: cam2Alg=0/100, cam2Disp=0/100, alg2Disp=0/200
-[2025-08-04 01:01:35.140] [info] Queue capacity validated. Pass.
-[New Thread 0x7fb787bed0 (LWP 13454)]
-[2025-08-04 01:01:35.141] [debug] Started thread pool worker 0
-[New Thread 0x7fb707aed0 (LWP 13455)]
-[2025-08-04 01:01:35.142] [debug] Started thread pool worker 1
-[2025-08-04 01:01:35.142] [info] Thread pool started with 2 threads
-[2025-08-04 01:01:35.142] [info] ThreadManager initialized. Pass.
-[Detaching after fork from child process 13456]
-[New Thread 0x7fb6879ed0 (LWP 13458)]
-[2025-08-04 01:01:36.179] [debug] [SoCConcrete] monitorPerformance() thread started.
-[2025-08-04 01:01:36.280] [info] [SoCConcrete] SoC monitoring started with command 'tegrastats --interval 1000'.
-[2025-08-04 01:01:36.280] [info] SoC initialized. Pass.
-[2025-08-04 01:01:36.280] [info] Power monitor Stating.
-[2025-08-04 01:01:36.280] [debug] [Lynsyn] Monitor created
-[2025-08-04 01:01:36.280] [info] Power monitor Lynsysn Configure.
-[2025-08-04 01:01:36.280] [info] [LynsynMonitorConfig] Power monitor Lynsyn Monitor Starting.
-[2025-08-04 01:01:36.280] [debug] [LynsynMonitorConcrete] Entering configure.
-[2025-08-04 01:01:36.281] [info] [Lynsyn] Configuration applied
-[New Thread 0x7fb6078ed0 (LWP 13459)]
-[2025-08-04 01:01:36.307] [warning] [Lynsyn] Could not claim interface 0x1, error: LIBUSB_ERROR_BUSY
-[2025-08-04 01:01:36.451] [info] [Lynsyn] USB reset successful
-[2025-08-04 01:01:38.952] [warning] [Lynsyn] Could not claim interface 0x1, error: LIBUSB_ERROR_BUSY
-[2025-08-04 01:01:39.096] [info] [Lynsyn] USB reset successful
-[2025-08-04 01:01:41.597] [warning] [Lynsyn] Could not claim interface 0x1, error: LIBUSB_ERROR_BUSY
-[2025-08-04 01:01:41.747] [info] [Lynsyn] USB reset successful
-[2025-08-04 01:01:44.252] [warning] [Lynsyn] Could not claim interface 0x1, error: LIBUSB_ERROR_BUSY
-[2025-08-04 01:01:44.400] [info] [Lynsyn] USB reset successful
-[2025-08-04 01:01:46.902] [warning] [Lynsyn] Could not claim interface 0x1, error: LIBUSB_ERROR_BUSY
-[2025-08-04 01:01:47.055] [info] [Lynsyn] USB reset successful
-[2025-08-04 01:01:47.557] [error] [Lynsyn] Lynsyn initialization failed after multiple attempts
-[Thread 0x7fb6078ed0 (LWP 13459) exited]
-[2025-08-04 01:01:47.558] [error] [Lynsyn] Lynsyn initialization failed after multiple attempts
-[2025-08-04 01:01:47.559] [warning] [LynsynMonitorConfig] Lynsyn initialization failed - continuing without power monitoring
-[2025-08-04 01:01:47.559] [warning] Lynsyn initialization failed after multiple attempts. The application will continue without power monitoring.
-[2025-08-04 01:01:47.559] [info] [DataConcrete] Camera Starting.
-[2025-08-04 01:01:47.559] [debug] [DataConcrete] Constructor complete.
-[2025-08-04 01:01:47.559] [info] [DataConcrete] Camera Configure.
-[2025-08-04 01:01:47.559] [debug] [Utility] Converting pixel format string: YUYV
-[2025-08-04 01:01:47.559] [debug] [DataConcrete] Entering openDevice for path /dev/video0.
-[2025-08-04 01:01:47.559] [info] [DataConcrete] No previous deing with new open.
-[2025-08-04 01:01:47.559] [info] [DataConcrete] Attempting to open device at /dev/video0.
-[2025-08-04 01:01:47.742] [info] [DataConcrete] Device opened successfully, fd: 4.
-[2025-08-04 01:01:47.742] [debug] [DataConcrete] Device path set to /dev/video0.
-[2025-08-04 01:01:47.742] [info] [DataConcrete] Device opened: /dev/video0
-[2025-08-04 01:01:47.742] [debug] [DataConcrete] Entering configure with width 320 and height 240.
-[2025-08-04 01:01:47.742] [info] [DataConcrete] Device file descriptor validated: 4.
-[2025-08-04 01:01:47.742] [info] [DataConcrete] Initial configuration, no old buffers to unmap.
-[2025-08-04 01:01:47.742] [info] [DataConcrete] forceReleaseDevice()  clearing any previous stream
-[2025-08-04 01:01:47.742] [debug] [DataConcrete] Camera configuration updated: 320x240.
-[2025-08-04 01:01:47.742] [info] [DataConcrete] Attempting VIDIOC_S_FMT with 320x240 YUYV format.
-[2025-08-04 01:01:47.768] [info] [DataConcrete] VIDIOC_S_FMT succeeded.
-[2025-08-04 01:01:47.769] [info] [DataConcrete] Attempting VIDIOC_G_FMT to validate format.
-[2025-08-04 01:01:47.769] [info] [DataConcrete] VIDIOC_G_FMT succeeded.
-[2025-08-04 01:01:47.769] [info] [DataConcrete] Confirmed camera format is YUYV (0x56595559).
-[2025-08-04 01:01:47.769] [info] [DataConcrete] Attempting VIDIOC_REQBUFS for 4 buffers.
-[2025-08-04 01:01:47.769] [info] [DataConcrete] VIDIOC_REQBUFS succeeded, requested 4 buffers.
-[2025-08-04 01:01:47.769] [info] [DataConcrete] Attempting to initialize buffers.
-[2025-08-04 01:01:47.769] [debug] [DataConcrete] Entering initializeBuffers.
-[2025-08-04 01:01:47.769] [info] [DataConcrete] Cleared existing buffers.
-[2025-08-04 01:01:47.769] [info] [DataConcrete] Resized buffers to accommodate 4 buffers.
-[2025-08-04 01:01:47.769] [info] [DataConcrete] Initializing buffer 0.
-[2025-08-04 01:01:47.769] [info] [DataConcrete] Attempting VIDIOC_QUERYBUF for buffer 0.
-[2025-08-04 01:01:47.769] [info] [DataConcrete] VIDIOC_QUERYBUF succeeded for buffer 0, length: 153600.
-[2025-08-04 01:01:47.769] [debug] [DataConcrete] Set buffer 0 length to 153600.
-[2025-08-04 01:01:47.769] [info] [DataConcrete] Attempting mmap for buffer 0.
-[2025-08-04 01:01:47.769] [debug] [DataConcrete] mmap succeeded for buffer 0, mapped size: 153600.
-[2025-08-04 01:01:47.769] [debug] [DataConcrete] Set buffer 0 state to AVAILABLE.
-[2025-08-04 01:01:47.769] [info] [DataConcrete] Initializing buffer 1.
-[2025-08-04 01:01:47.769] [info] [DataConcrete] Attempting VIDIOC_QUERYBUF for buffer 1.
-[2025-08-04 01:01:47.769] [info] [DataConcrete] VIDIOC_QUERYBUF succeeded for buffer 1, length: 153600.
-[2025-08-04 01:01:47.769] [debug] [DataConcrete] Set buffer 1 length to 153600.
-[2025-08-04 01:01:47.769] [info] [DataConcrete] Attempting mmap for buffer 1.
-[2025-08-04 01:01:47.769] [debug] [DataConcrete] mmap succeeded for buffer 1, mapped size: 153600.
-[2025-08-04 01:01:47.769] [debug] [DataConcrete] Set buffer 1 state to AVAILABLE.
-[2025-08-04 01:01:47.769] [info] [DataConcrete] Initializing buffer 2.
-[2025-08-04 01:01:47.769] [info] [DataConcrete] Attempting VIDIOC_QUERYBUF for buffer 2.
-[2025-08-04 01:01:47.769] [info] [DataConcrete] VIDIOC_QUERYBUF succeeded for buffer 2, length: 153600.
-[2025-08-04 01:01:47.769] [debug] [DataConcrete] Set buffer 2 length to 153600.
-[2025-08-04 01:01:47.769] [info] [DataConcrete] Attempting mmap for buffer 2.
-[2025-08-04 01:01:47.769] [debug] [DataConcrete] mmap succeeded for buffer 2, mapped size: 153600.
-[2025-08-04 01:01:47.769] [debug] [DataConcrete] Set buffer 2 state to AVAILABLE.
-[2025-08-04 01:01:47.769] [info] [DataConcrete] Initializing buffer 3.
-[2025-08-04 01:01:47.769] [info] [DataConcrete] Attempting VIDIOC_QUERYBUF for buffer 3.
-[2025-08-04 01:01:47.769] [info] [DataConcrete] VIDIOC_QUERYBUF succeeded for buffer 3, length: 153600.
-[2025-08-04 01:01:47.770] [debug] [DataConcrete] Set buffer 3 length to 153600.
-[2025-08-04 01:01:47.770] [info] [DataConcrete] Attempting mmap for buffer 3.
-[2025-08-04 01:01:47.770] [debug] [DataConcrete] mmap succeeded for buffer 3, mapped size: 153600.
-[2025-08-04 01:01:47.770] [debug] [DataConcrete] Set buffer 3 state to AVAILABLE.
-[2025-08-04 01:01:47.770] [info] [DataConcrete] All 4 buffers initialized successfully.
-[2025-08-04 01:01:47.770] [info] [DataConcrete] Buffers initialized successfully.
-[2025-08-04 01:01:47.770] [info] [DataConcrete] Device configured (320x240).
-[2025-08-04 01:01:47.770] [debug] [DataConcrete] Start Streaming!!.
-[2025-08-04 01:01:47.770] [info] [DataConcrete] Streaming not active, proceeding with startup.
-[2025-08-04 01:01:47.770] [info] [DataConcrete] Device configured and buffers allocated, count: 4.
-[2025-08-04 01:01:47.770] [info] [DataConcrete] Attempting to queue 4 buffers.
-[2025-08-04 01:01:47.770] [debug] [DataConcrete] Attempting to queue buffer 0.
-[2025-08-04 01:01:47.770] [debug] [DataConcrete] Entering queueBufferInternal for index 0.
-[2025-08-04 01:01:47.770] [info] [DataConcrete] Index 0 validated, within range of 4 buffers.
-[2025-08-04 01:01:47.770] [debug] [DataConcrete] Checking state of buffer 0.
-[2025-08-04 01:01:47.770] [info] [DataConcrete] Buffer 0 state is not QUEUED, proceeding.
-[2025-08-04 01:01:47.770] [info] [DataConcrete] Attempting VIDIOC_QBUF for buffer 0.
-[2025-08-04 01:01:47.770] [info] [DataConcrete] VIDIOC_QBUF succeeded for buffer 0.
-[2025-08-04 01:01:47.770] [debug] [DataConcrete] Buffer 0 state set to QUEUED.
-[2025-08-04 01:01:47.770] [debug] [DataConcrete] Buffer 0 queued successfully.
-[2025-08-04 01:01:47.770] [debug] [DataConcrete] Attempting to queue buffer 1.
-[2025-08-04 01:01:47.770] [debug] [DataConcrete] Entering queueBufferInternal for index 1.
-[2025-08-04 01:01:47.770] [info] [DataConcrete] Index 1 validated, within range of 4 buffers.
-[2025-08-04 01:01:47.770] [debug] [DataConcrete] Checking state of buffer 1.
-[2025-08-04 01:01:47.770] [info] [DataConcrete] Buffer 1 state is not QUEUED, proceeding.
-[2025-08-04 01:01:47.770] [info] [DataConcrete] Attempting VIDIOC_QBUF for buffer 1.
-[2025-08-04 01:01:47.770] [info] [DataConcrete] VIDIOC_QBUF succeeded for buffer 1.
-[2025-08-04 01:01:47.770] [debug] [DataConcrete] Buffer 1 state set to QUEUED.
-[2025-08-04 01:01:47.770] [debug] [DataConcrete] Buffer 1 queued successfully.
-[2025-08-04 01:01:47.770] [debug] [DataConcrete] Attempting to queue buffer 2.
-[2025-08-04 01:01:47.770] [debug] [DataConcrete] Entering queueBufferInternal for index 2.
-[2025-08-04 01:01:47.770] [info] [DataConcrete] Index 2 validated, within range of 4 buffers.
-[2025-08-04 01:01:47.770] [debug] [DataConcrete] Checking state of buffer 2.
-[2025-08-04 01:01:47.770] [info] [DataConcrete] Buffer 2 state is not QUEUED, proceeding.
-[2025-08-04 01:01:47.770] [info] [DataConcrete] Attempting VIDIOC_QBUF for buffer 2.
-[2025-08-04 01:01:47.770] [info] [DataConcrete] VIDIOC_QBUF succeeded for buffer 2.
-[2025-08-04 01:01:47.770] [debug] [DataConcrete] Buffer 2 state set to QUEUED.
-[2025-08-04 01:01:47.770] [debug] [DataConcrete] Buffer 2 queued successfully.
-[2025-08-04 01:01:47.770] [debug] [DataConcrete] Attempting to queue buffer 3.
-[2025-08-04 01:01:47.770] [debug] [DataConcrete] Entering queueBufferInternal for index 3.
-[2025-08-04 01:01:47.770] [info] [DataConcrete] Index 3 validated, within range of 4 buffers.
-[2025-08-04 01:01:47.770] [debug] [DataConcrete] Checking state of buffer 3.
-[2025-08-04 01:01:47.770] [info] [DataConcrete] Buffer 3 state is not QUEUED, proceeding.
-[2025-08-04 01:01:47.770] [info] [DataConcrete] Attempting VIDIOC_QBUF for buffer 3.
-[2025-08-04 01:01:47.770] [info] [DataConcrete] VIDIOC_QBUF succeeded for buffer 3.
-[2025-08-04 01:01:47.770] [debug] [DataConcrete] Buffer 3 state set to QUEUED.
-[2025-08-04 01:01:47.770] [debug] [DataConcrete] Buffer 3 queued successfully.
-[2025-08-04 01:01:47.770] [info] [DataConcrete] All 4 buffers queued successfully.
-[2025-08-04 01:01:47.770] [info] [DataConcrete] Attempting VIDIOC_STREAMON.
-[2025-08-04 01:01:47.785] [info] [DataConcrete] VIDIOC_STREAMON succeeded.
-[2025-08-04 01:01:47.785] [info] [DataConcrete] Streaming started with 4 buffers.
-[2025-08-04 01:01:47.785] [info] [DataConcrete] Streaming started successfully.
-[2025-08-04 01:01:47.785] [info] [DataConcrete] Device configuration verified.
-[2025-08-04 01:01:47.786] [info] [DataConcrete] Set running_ to true.
-[2025-08-04 01:01:47.786] [info] [DataConcrete] Set streaming_ to true.
-[2025-08-04 01:01:47.786] [info] [DataConcrete] Attempting to create capture thread.
-[New Thread 0x7fb6078ed0 (LWP 13484)]
-[2025-08-04 01:01:47.786] [info] [DataConcrete] Capture thread started.
-[2025-08-04 01:01:47.786] [info] [DataConcrete] Capture thread created successfully.
-[2025-08-04 01:01:47.786] [info] [DataConcrete] Camera Capture thread started.
-[2025-08-04 01:01:47.786] [info] [DataConcrete] Camera initialized and capture started. Pass.
-[2025-08-04 01:01:47.786] [info] [AlgorithmConcrete] Algorithm Starting.
-[2025-08-04 01:01:47.786] [debug] [AlgorithmConcrete] Cam2Alg status:Size 0.
-[2025-08-04 01:01:47.786] [debug] [AlgorithmConcrete] Cam2Alg status size: 0.
-[2025-08-04 01:01:47.786] [info] [AlgorithmConcrete] Constructor with ZeroCopy queues.
-[2025-08-04 01:01:47.786] [info] [AlgorithmConcrete] Constructor with ZeroCopy queues.
-[2025-08-04 01:01:47.786] [debug] [Utility] Converting algorithm type string: Invert
-[2025-08-04 01:01:47.787] [debug] [DataConcrete] Entering capture loop iteration.
-[2025-08-04 01:01:47.787] [info] [DataConcrete] Attempting to dequeue frame.
-[2025-08-04 01:01:47.787] [debug] [DataConcrete] Entering dequeFrame.
-[2025-08-04 01:01:47.787] [info] [DataConcrete] Streaming active, proceeding with frame dequeue.
-[2025-08-04 01:01:47.787] [debug] [DataConcrete] Attempting to dequeue a frame from the camera.
-[2025-08-04 01:01:47.787] [debug] Antonio -[DataConcrete] Buffer structure initialized for VIDIOC_DQBUF.
-[2025-08-04 01:01:47.787] [debug] [DataConcrete] V4l2 Buffer type 1
-[2025-08-04 01:01:47.787] [debug] [DataConcrete] V4l2 Buffer memory 1
-[New Thread 0x7fb5805ed0 (LWP 13485)]
-[2025-08-04 01:01:47.787] [debug] [DataConcrete] V4l2 Buffer size 88
-[2025-08-04 01:01:47.787] [debug] [DataConcrete] V4l2 Buffer index 0
-[2025-08-04 01:01:47.787] [debug] Antonio -[DataConcrete] Attempting to dequeue a buffer using VIDIOC_DQBUF.
-[2025-08-04 01:01:47.787] [info] [DataConcrete] Attempting VIDIOC_DQBUF.
-[2025-08-04 01:01:47.787] [info] [AlgorithmConcrete] Algorithm thread started, mode: Invert.
-[2025-08-04 01:01:47.787] [info] Algorithm initialized and started. Pass.
-[2025-08-04 01:01:47.788] [debug] [SdlDisplayConcrete] Constructor complete.
+[2025-08-04 02:52:57.222] [info] Debug logging enabled
+[2025-08-04 02:52:57.225] [info] Starting ZeroCopy Pipeline Test at 2025-08-04 02:52:57.222
+[2025-08-04 02:52:57.226] [info] Loaded configuration from config.json
+[2025-08-04 02:52:57.226] [info] Validating configurations...
+[2025-08-04 02:52:57.226] [debug] Validating MetricsConfig
+[2025-08-04 02:52:57.227] [info] Created directory: /tmp/build
+[2025-08-04 02:52:57.227] [info] Metrics config validation Passed.
+[2025-08-04 02:52:57.227] [debug]  [Validation::CameraConfig] Validating CameraConfig
+[2025-08-04 02:52:57.227] [info] Camera config validation Passed.
+[2025-08-04 02:52:57.227] [debug] Validating DisplayConfig
+[2025-08-04 02:52:57.227] [info] Display config validation Passed.
+[2025-08-04 02:52:57.227] [debug] Validating AlgorithmConfig
+[2025-08-04 02:52:57.227] [debug] [Utility] Converting algorithm type string: Invert
+[2025-08-04 02:52:57.227] [info] Algorithm config validation Passed.
+[2025-08-04 02:52:57.227] [debug] Validating LynsynConfig
+[2025-08-04 02:52:57.227] [info] Lynsyn config validation Passed.
+[2025-08-04 02:52:57.227] [debug] Validating SoCConfig
+[2025-08-04 02:52:57.227] [info] SoC config validation Passed.
+[2025-08-04 02:52:57.227] [debug] Validating ProfilingConfig
+[2025-08-04 02:52:57.227] [info] Profiling config validation Passed.
+[2025-08-04 02:52:57.227] [debug] Validating SystemBehavior
+[2025-08-04 02:52:57.227] [info] System behavior validation Passed.
+[2025-08-04 02:52:57.227] [info] Run duration set to 150 seconds
+[2025-08-04 02:52:57.227] [debug] [Aggregator Constructor] expectsPower=false
+[2025-08-04 02:52:57.227] [info] SystemMetricsAggregator initialized. Pass.
+[2025-08-04 02:52:57.227] [info] Initializing SharedQueues...
+[2025-08-04 02:52:57.227] [info] [SharedQueue] Initialized with maxSize: 100.
+[2025-08-04 02:52:57.227] [info] [SharedQueue] Initialized with maxSize: 100.
+[2025-08-04 02:52:57.227] [info] [SharedQueue] Initialized with maxSize: 200.
+[2025-08-04 02:52:57.227] [info] SharedQueues initialized. Pass.
+[2025-08-04 02:52:57.227] [debug] Validating queue capacity for 30 FPS
+[2025-08-04 02:52:57.227] [info] Queues initialized with capacities: cam2Alg=0/100, cam2Disp=0/100, alg2Disp=0/200
+[2025-08-04 02:52:57.228] [info] Queue capacity validated. Pass.
+[New Thread 0x7fb787bed0 (LWP 9620)]
+[2025-08-04 02:52:57.228] [debug] Started thread pool worker 0
+[New Thread 0x7fb707aed0 (LWP 9621)]
+[2025-08-04 02:52:57.229] [debug] Started thread pool worker 1
+[2025-08-04 02:52:57.229] [info] Thread pool started with 2 threads
+[2025-08-04 02:52:57.229] [info] ThreadManager initialized. Pass.
+[Detaching after fork from child process 9622]
+[New Thread 0x7fb6879ed0 (LWP 9624)]
+[2025-08-04 02:52:58.261] [debug] [SoCConcrete] monitorPerformance() thread started.
+[2025-08-04 02:52:58.361] [info] [SoCConcrete] SoC monitoring started with command 'tegrastats --interval 1000'.
+[2025-08-04 02:52:58.361] [info] SoC initialized. Pass.
+[2025-08-04 02:52:58.361] [info] Power monitor Stating.
+[2025-08-04 02:52:58.361] [debug] [Lynsyn] Monitor created
+[2025-08-04 02:52:58.361] [info] Power monitor Lynsysn Configure.
+[2025-08-04 02:52:58.361] [info] [LynsynMonitorConfig] Power monitor Lynsyn Monitor Starting.
+[2025-08-04 02:52:58.361] [debug] [LynsynMonitorConcrete] Entering configure.
+[2025-08-04 02:52:58.361] [info] [Lynsyn] Configuration applied
+[New Thread 0x7fb6078ed0 (LWP 9625)]
+[2025-08-04 02:52:58.382] [warning] [Lynsyn] Could not claim interface 0x1, error: LIBUSB_ERROR_BUSY
+[2025-08-04 02:52:58.524] [info] [Lynsyn] USB reset successful
+[2025-08-04 02:53:01.025] [warning] [Lynsyn] Could not claim interface 0x1, error: LIBUSB_ERROR_BUSY
+[2025-08-04 02:53:01.165] [info] [Lynsyn] USB reset successful
+[2025-08-04 02:53:03.665] [warning] [Lynsyn] Could not claim interface 0x1, error: LIBUSB_ERROR_BUSY
+[2025-08-04 02:53:03.805] [info] [Lynsyn] USB reset successful
+[2025-08-04 02:53:06.306] [warning] [Lynsyn] Could not claim interface 0x1, error: LIBUSB_ERROR_BUSY
+[2025-08-04 02:53:06.449] [info] [Lynsyn] USB reset successful
+[2025-08-04 02:53:08.951] [warning] [Lynsyn] Could not claim interface 0x1, error: LIBUSB_ERROR_BUSY
+[2025-08-04 02:53:09.097] [info] [Lynsyn] USB reset successful
+[2025-08-04 02:53:09.598] [error] [Lynsyn] Lynsyn initialization failed after multiple attempts
+[2025-08-04 02:53:09.598] [error] [Lynsyn] Lynsyn initialization failed after multiple attempts
+[2025-08-04 02:53:09.598] [warning] [LynsynMonitorConfig] Lynsyn initialization failed - continuing without power monitoring
+[2025-08-04 02:53:09.598] [warning] Lynsyn initialization failed after multiple attempts. The application will continue without power monitoring.
+[2025-08-04 02:53:09.598] [info] [DataConcrete] Camera Starting.
+[2025-08-04 02:53:09.598] [debug] [DataConcrete] Constructor complete.
+[Thread 0x7fb6078ed0 (LWP 9625) exited]
+[2025-08-04 02:53:09.598] [info] [DataConcrete] Camera Configure.
+[2025-08-04 02:53:09.598] [debug] [Utility] Converting pixel format string: YUYV
+[2025-08-04 02:53:09.598] [debug] [DataConcrete] Entering openDevice for path /dev/video0.
+[2025-08-04 02:53:09.598] [info] [DataConcrete] No previous deing with new open.
+[2025-08-04 02:53:09.598] [info] [DataConcrete] Attempting to open device at /dev/video0.
+[2025-08-04 02:53:09.783] [info] [DataConcrete] Device opened successfully, fd: 4.
+[2025-08-04 02:53:09.784] [debug] [DataConcrete] Device path set to /dev/video0.
+[2025-08-04 02:53:09.784] [info] [DataConcrete] Device opened: /dev/video0
+[2025-08-04 02:53:09.784] [debug] [DataConcrete] Entering configure with width 320 and height 240.
+[2025-08-04 02:53:09.784] [info] [DataConcrete] Device file descriptor validated: 4.
+[2025-08-04 02:53:09.784] [info] [DataConcrete] Initial configuration, no old buffers to unmap.
+[2025-08-04 02:53:09.784] [info] [DataConcrete] forceReleaseDevice()  clearing any previous stream
+[2025-08-04 02:53:09.784] [debug] [DataConcrete] Camera configuration updated: 320x240.
+[2025-08-04 02:53:09.784] [info] [DataConcrete] Attempting VIDIOC_S_FMT with 320x240 YUYV format.
+[2025-08-04 02:53:09.810] [info] [DataConcrete] VIDIOC_S_FMT succeeded.
+[2025-08-04 02:53:09.810] [info] [DataConcrete] Attempting VIDIOC_G_FMT to validate format.
+[2025-08-04 02:53:09.810] [info] [DataConcrete] VIDIOC_G_FMT succeeded.
+[2025-08-04 02:53:09.810] [info] [DataConcrete] Confirmed camera format is YUYV (0x56595559).
+[2025-08-04 02:53:09.810] [info] [DataConcrete] Attempting VIDIOC_REQBUFS for 4 buffers.
+[2025-08-04 02:53:09.810] [info] [DataConcrete] VIDIOC_REQBUFS succeeded, requested 4 buffers.
+[2025-08-04 02:53:09.811] [info] [DataConcrete] Attempting to initialize buffers.
+[2025-08-04 02:53:09.811] [debug] [DataConcrete] Entering initializeBuffers.
+[2025-08-04 02:53:09.811] [info] [DataConcrete] Cleared existing buffers.
+[2025-08-04 02:53:09.811] [info] [DataConcrete] Resized buffers to accommodate 4 buffers.
+[2025-08-04 02:53:09.811] [info] [DataConcrete] Initializing buffer 0.
+[2025-08-04 02:53:09.811] [info] [DataConcrete] Attempting VIDIOC_QUERYBUF for buffer 0.
+[2025-08-04 02:53:09.811] [info] [DataConcrete] VIDIOC_QUERYBUF succeeded for buffer 0, length: 153600.
+[2025-08-04 02:53:09.811] [debug] [DataConcrete] Set buffer 0 length to 153600.
+[2025-08-04 02:53:09.811] [info] [DataConcrete] Attempting mmap for buffer 0.
+[2025-08-04 02:53:09.811] [debug] [DataConcrete] mmap succeeded for buffer 0, mapped size: 153600.
+[2025-08-04 02:53:09.811] [debug] [DataConcrete] Set buffer 0 state to AVAILABLE.
+[2025-08-04 02:53:09.811] [info] [DataConcrete] Initializing buffer 1.
+[2025-08-04 02:53:09.811] [info] [DataConcrete] Attempting VIDIOC_QUERYBUF for buffer 1.
+[2025-08-04 02:53:09.811] [info] [DataConcrete] VIDIOC_QUERYBUF succeeded for buffer 1, length: 153600.
+[2025-08-04 02:53:09.811] [debug] [DataConcrete] Set buffer 1 length to 153600.
+[2025-08-04 02:53:09.811] [info] [DataConcrete] Attempting mmap for buffer 1.
+[2025-08-04 02:53:09.811] [debug] [DataConcrete] mmap succeeded for buffer 1, mapped size: 153600.
+[2025-08-04 02:53:09.811] [debug] [DataConcrete] Set buffer 1 state to AVAILABLE.
+[2025-08-04 02:53:09.811] [info] [DataConcrete] Initializing buffer 2.
+[2025-08-04 02:53:09.811] [info] [DataConcrete] Attempting VIDIOC_QUERYBUF for buffer 2.
+[2025-08-04 02:53:09.811] [info] [DataConcrete] VIDIOC_QUERYBUF succeeded for buffer 2, length: 153600.
+[2025-08-04 02:53:09.811] [debug] [DataConcrete] Set buffer 2 length to 153600.
+[2025-08-04 02:53:09.811] [info] [DataConcrete] Attempting mmap for buffer 2.
+[2025-08-04 02:53:09.811] [debug] [DataConcrete] mmap succeeded for buffer 2, mapped size: 153600.
+[2025-08-04 02:53:09.811] [debug] [DataConcrete] Set buffer 2 state to AVAILABLE.
+[2025-08-04 02:53:09.811] [info] [DataConcrete] Initializing buffer 3.
+[2025-08-04 02:53:09.811] [info] [DataConcrete] Attempting VIDIOC_QUERYBUF for buffer 3.
+[2025-08-04 02:53:09.811] [info] [DataConcrete] VIDIOC_QUERYBUF succeeded for buffer 3, length: 153600.
+[2025-08-04 02:53:09.811] [debug] [DataConcrete] Set buffer 3 length to 153600.
+[2025-08-04 02:53:09.811] [info] [DataConcrete] Attempting mmap for buffer 3.
+[2025-08-04 02:53:09.811] [debug] [DataConcrete] mmap succeeded for buffer 3, mapped size: 153600.
+[2025-08-04 02:53:09.811] [debug] [DataConcrete] Set buffer 3 state to AVAILABLE.
+[2025-08-04 02:53:09.811] [info] [DataConcrete] All 4 buffers initialized successfully.
+[2025-08-04 02:53:09.811] [info] [DataConcrete] Buffers initialized successfully.
+[2025-08-04 02:53:09.811] [info] [DataConcrete] Device configured (320x240).
+[2025-08-04 02:53:09.811] [debug] [DataConcrete] Start Streaming!!.
+[2025-08-04 02:53:09.811] [info] [DataConcrete] Streaming not active, proceeding with startup.
+[2025-08-04 02:53:09.811] [info] [DataConcrete] Device configured and buffers allocated, count: 4.
+[2025-08-04 02:53:09.811] [info] [DataConcrete] Attempting to queue 4 buffers.
+[2025-08-04 02:53:09.812] [debug] [DataConcrete] Attempting to queue buffer 0.
+[2025-08-04 02:53:09.812] [debug] [DataConcrete] Entering queueBufferInternal for index 0.
+[2025-08-04 02:53:09.812] [info] [DataConcrete] Index 0 validated, within range of 4 buffers.
+[2025-08-04 02:53:09.812] [debug] [DataConcrete] Checking state of buffer 0.
+[2025-08-04 02:53:09.812] [info] [DataConcrete] Buffer 0 state is not QUEUED, proceeding.
+[2025-08-04 02:53:09.812] [info] [DataConcrete] Attempting VIDIOC_QBUF for buffer 0.
+[2025-08-04 02:53:09.812] [info] [DataConcrete] VIDIOC_QBUF succeeded for buffer 0.
+[2025-08-04 02:53:09.812] [debug] [DataConcrete] Buffer 0 state set to QUEUED.
+[2025-08-04 02:53:09.812] [debug] [DataConcrete] Buffer 0 queued successfully.
+[2025-08-04 02:53:09.812] [debug] [DataConcrete] Attempting to queue buffer 1.
+[2025-08-04 02:53:09.812] [debug] [DataConcrete] Entering queueBufferInternal for index 1.
+[2025-08-04 02:53:09.812] [info] [DataConcrete] Index 1 validated, within range of 4 buffers.
+[2025-08-04 02:53:09.812] [debug] [DataConcrete] Checking state of buffer 1.
+[2025-08-04 02:53:09.812] [info] [DataConcrete] Buffer 1 state is not QUEUED, proceeding.
+[2025-08-04 02:53:09.812] [info] [DataConcrete] Attempting VIDIOC_QBUF for buffer 1.
+[2025-08-04 02:53:09.812] [info] [DataConcrete] VIDIOC_QBUF succeeded for buffer 1.
+[2025-08-04 02:53:09.812] [debug] [DataConcrete] Buffer 1 state set to QUEUED.
+[2025-08-04 02:53:09.812] [debug] [DataConcrete] Buffer 1 queued successfully.
+[2025-08-04 02:53:09.812] [debug] [DataConcrete] Attempting to queue buffer 2.
+[2025-08-04 02:53:09.812] [debug] [DataConcrete] Entering queueBufferInternal for index 2.
+[2025-08-04 02:53:09.812] [info] [DataConcrete] Index 2 validated, within range of 4 buffers.
+[2025-08-04 02:53:09.812] [debug] [DataConcrete] Checking state of buffer 2.
+[2025-08-04 02:53:09.812] [info] [DataConcrete] Buffer 2 state is not QUEUED, proceeding.
+[2025-08-04 02:53:09.812] [info] [DataConcrete] Attempting VIDIOC_QBUF for buffer 2.
+[2025-08-04 02:53:09.812] [info] [DataConcrete] VIDIOC_QBUF succeeded for buffer 2.
+[2025-08-04 02:53:09.812] [debug] [DataConcrete] Buffer 2 state set to QUEUED.
+[2025-08-04 02:53:09.812] [debug] [DataConcrete] Buffer 2 queued successfully.
+[2025-08-04 02:53:09.812] [debug] [DataConcrete] Attempting to queue buffer 3.
+[2025-08-04 02:53:09.812] [debug] [DataConcrete] Entering queueBufferInternal for index 3.
+[2025-08-04 02:53:09.812] [info] [DataConcrete] Index 3 validated, within range of 4 buffers.
+[2025-08-04 02:53:09.812] [debug] [DataConcrete] Checking state of buffer 3.
+[2025-08-04 02:53:09.812] [info] [DataConcrete] Buffer 3 state is not QUEUED, proceeding.
+[2025-08-04 02:53:09.812] [info] [DataConcrete] Attempting VIDIOC_QBUF for buffer 3.
+[2025-08-04 02:53:09.812] [info] [DataConcrete] VIDIOC_QBUF succeeded for buffer 3.
+[2025-08-04 02:53:09.812] [debug] [DataConcrete] Buffer 3 state set to QUEUED.
+[2025-08-04 02:53:09.812] [debug] [DataConcrete] Buffer 3 queued successfully.
+[2025-08-04 02:53:09.812] [info] [DataConcrete] All 4 buffers queued successfully.
+[2025-08-04 02:53:09.812] [info] [DataConcrete] Attempting VIDIOC_STREAMON.
+[2025-08-04 02:53:09.827] [info] [DataConcrete] VIDIOC_STREAMON succeeded.
+[2025-08-04 02:53:09.827] [info] [DataConcrete] Streaming started with 4 buffers.
+[2025-08-04 02:53:09.827] [info] [DataConcrete] Streaming started successfully.
+[2025-08-04 02:53:09.827] [info] [DataConcrete] Device configuration verified.
+[2025-08-04 02:53:09.827] [info] [DataConcrete] Set running_ to true.
+[2025-08-04 02:53:09.827] [info] [DataConcrete] Set streaming_ to true.
+[2025-08-04 02:53:09.827] [info] [DataConcrete] Attempting to create capture thread.
+[New Thread 0x7fb6078ed0 (LWP 9687)]
+[2025-08-04 02:53:09.828] [info] [DataConcrete] Capture thread started.
+[2025-08-04 02:53:09.829] [info] [DataConcrete] Capture thread created successfully.
+[2025-08-04 02:53:09.829] [info] [DataConcrete] Camera Capture thread started.
+[2025-08-04 02:53:09.829] [info] [DataConcrete] Camera initialized and capture started. Pass.
+[2025-08-04 02:53:09.829] [info] [AlgorithmConcrete] Algorithm Starting.
+[2025-08-04 02:53:09.829] [debug] [AlgorithmConcrete] Cam2Alg status:Size 0.
+[2025-08-04 02:53:09.829] [debug] [AlgorithmConcrete] Cam2Alg status size: 0.
+[2025-08-04 02:53:09.829] [info] [AlgorithmConcrete] Constructor with ZeroCopy queues.
+[2025-08-04 02:53:09.829] [info] [AlgorithmConcrete] Constructor with ZeroCopy queues.
+[2025-08-04 02:53:09.829] [debug] [Utility] Converting algorithm type string: Invert
+[2025-08-04 02:53:09.829] [debug] [DataConcrete] Entering capture loop iteration.
+[2025-08-04 02:53:09.829] [info] [DataConcrete] Attempting to dequeue frame.
+[2025-08-04 02:53:09.829] [debug] [DataConcrete] Entering dequeFrame.
+[2025-08-04 02:53:09.829] [info] [DataConcrete] Streaming active, proceeding with frame dequeue.
+[2025-08-04 02:53:09.829] [debug] [DataConcrete] Attempting to dequeue a frame from the camera.
+[2025-08-04 02:53:09.830] [debug] Antonio -[DataConcrete] Buffer structure initialized for VIDIOC_DQBUF.
+[2025-08-04 02:53:09.830] [debug] [DataConcrete] V4l2 Buffer type 1
+[2025-08-04 02:53:09.830] [debug] [DataConcrete] V4l2 Buffer memory 1
+[2025-08-04 02:53:09.830] [debug] [DataConcrete] V4l2 Buffer size 88
+[2025-08-04 02:53:09.830] [debug] [DataConcrete] V4l2 Buffer index 0
+[2025-08-04 02:53:09.830] [debug] Antonio -[DataConcrete] Attempting to dequeue a buffer using VIDIOC_DQBUF.
+[2025-08-04 02:53:09.830] [info] [DataConcrete] Attempting VIDIOC_DQBUF.
+[New Thread 0x7fb5805ed0 (LWP 9688)]
+[2025-08-04 02:53:09.842] [info] [AlgorithmConcrete] Algorithm thread started, mode: Invert.
+[2025-08-04 02:53:09.842] [info] Algorithm initialized and started. Pass.
+[2025-08-04 02:53:09.843] [debug] [SdlDisplayConcrete] Constructor complete.
 
 Thread 7 "MySystem" received signal SIGSEGV, Segmentation fault.
-[Switching to Thread 0x7fb5805ed0 (LWP 13485)]
+[Switching to Thread 0x7fb5805ed0 (LWP 9688)]
 0x0000007fb7f7d6e4 in __GI___pthread_mutex_lock (mutex=0x50) at pthread_mutex_lock.c:67
 67	pthread_mutex_lock.c: No such file or directory.
+(gdb) Quit
 (gdb) 
-

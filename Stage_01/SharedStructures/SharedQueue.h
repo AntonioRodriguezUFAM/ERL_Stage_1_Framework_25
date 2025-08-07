@@ -10,62 +10,47 @@
 
 class BufferPool {
 public:
-    BufferPool(size_t bufferSize, size_t poolSize) 
+        BufferPool(size_t bufferSize, size_t poolSize) 
         : bufferSize_(bufferSize), poolSize_(poolSize) {
-        if (bufferSize <= 0 || poolSize <= 0) {
+        if (bufferSize == 0 || poolSize == 0) {
             spdlog::error("[BufferPool] Invalid bufferSize ({}) or poolSize ({}).", bufferSize, poolSize);
             throw std::invalid_argument("Invalid buffer or pool size");
         }
-        for (size_t i = 0; i < poolSize; ++i) {
-            void* buffer = malloc(bufferSize);
-            if (!buffer) {
-                spdlog::error("[BufferPool] malloc failed for buffer size {}.", bufferSize);
-                throw std::bad_alloc();
-            }
-            freeBuffers_.push(buffer);
+        for (size_t i = 0; i < poolSize_; ++i) {
+            auto buffer = std::make_unique<char[]>(bufferSize_);
+            freeBuffers_.push(std::move(buffer));
         }
-        spdlog::info("[BufferPool] Initialized with bufferSize: {}, poolSize: {}.", bufferSize, poolSize);
     }
 
-    ~BufferPool() {
+    // ~BufferPool() {
+    //     std::lock_guard<std::mutex> lock(mutex_);
+    //     while (!freeBuffers_.empty()) {
+    //         free(freeBuffers_.front());
+    //         freeBuffers_.pop();
+    //     }
+    //     spdlog::info("[BufferPool] Destroyed, all buffers freed.");
+    // }
+
+    std::unique_ptr<char[]> acquireBuffer() {
         std::lock_guard<std::mutex> lock(mutex_);
-        while (!freeBuffers_.empty()) {
-            free(freeBuffers_.front());
-            freeBuffers_.pop();
-        }
-        spdlog::info("[BufferPool] Destroyed, all buffers freed.");
-    }
-
-    void* acquireBuffer() {
-        std::unique_lock<std::mutex> lock(mutex_);
         if (freeBuffers_.empty()) {
-            spdlog::warn("[BufferPool] Expanding pool, allocating buffer of size {}.", bufferSize_);
-            lock.unlock();
-            void* buffer = malloc(bufferSize_);
-            if (!buffer) {
-                spdlog::error("[BufferPool] malloc failed for buffer size {}.", bufferSize_);
-                throw std::bad_alloc();
-            }
-            return buffer;
+            spdlog::warn("[BufferPool] Expanding pool.");
+            return std::make_unique<char[]>(bufferSize_);
         }
-        void* buffer = freeBuffers_.front();
+        auto buffer = std::move(freeBuffers_.front());
         freeBuffers_.pop();
         return buffer;
     }
 
-    void releaseBuffer(void* buffer) {
-        if (!buffer) {
-            spdlog::warn("[BufferPool] Attempt to release null buffer.");
-            return;
-        }
+    void releaseBuffer(std::unique_ptr<char[]> buffer) {
         std::lock_guard<std::mutex> lock(mutex_);
-        freeBuffers_.push(buffer);
+        freeBuffers_.push(std::move(buffer));
     }
 
 private:
     size_t bufferSize_;
     size_t poolSize_;
-    std::queue<void*> freeBuffers_;
+    std::queue<std::unique_ptr<char[]>> freeBuffers_;
     std::mutex mutex_;
 };
 
@@ -101,12 +86,10 @@ public:
 // }
  explicit SharedQueue(size_t maxSize = 100, std::shared_ptr<BufferPool> bufferPool = nullptr)
         : maxSize_(maxSize), stop_(false), bufferPool_(bufferPool) {
-        if (maxSize_ <= 0) {
-            spdlog::error("[SharedQueue] Invalid maxSize: {}.", maxSize_);
-            throw std::invalid_argument("Invalid maxSize");
+            assert(maxSize_ > 0 && "[SharedQueue] maxSize must be > 0");
+            spdlog::info("[SharedQueue] Initialized with maxSize: {}.", maxSize_);
         }
-        spdlog::info("[SharedQueue] Initialized with maxSize: {}.", maxSize_);
-    }
+        
 
 
     /**
@@ -252,37 +235,38 @@ public:
      * or when you want to avoid blocking in certain scenarios. 
      * You would typically use this in a loop and check the return value to see if a frame was retriev
      */
-    // bool try_pop(T& item) {
-    //     std::lock_guard<std::mutex> lock(mutex_);
-    //     if (queue_.empty()) {
-    //         return false; // Return false if the queue is empty
-    //     }
-    //     item = std::move(queue_.front());
-    //     queue_.pop();
-    //     if (maxSize_ > 0) {
-    //         condNotFull_.notify_one();
-    //     }
-    //     return true; // Return true if an item was popped
-    // }
-
-    
     bool try_pop(T& item) {
-        std::unique_lock<std::mutex> lock(mutex_, std::try_to_lock);
-        if (!lock.owns_lock()) {
-            spdlog::error("[SharedQueue] Failed to acquire lock for try_pop.");
-            return false;
-        }
-        if (queue_.empty() || stop_) {
-            return false;
+        std::lock_guard<std::mutex> lock(mutex_);
+        if (queue_.empty()) {
+            return false; // Return false if the queue is empty
         }
         item = std::move(queue_.front());
         queue_.pop();
-        lock.unlock();
         if (maxSize_ > 0) {
             condNotFull_.notify_one();
         }
-        return true;
+        return true; // Return true if an item was popped
     }
+
+    
+    // bool try_pop(T& item) {
+    //     std::unique_lock<std::mutex> lock(mutex_, std::try_to_lock);
+    //    // std::lock_guard<std::mutex> lock(mutex_); // Verify this mutex is valid.
+    //     if (!lock.owns_lock()) {
+    //         spdlog::error("[SharedQueue] Failed to acquire lock for try_pop.");
+    //         return false;
+    //     }
+    //     if (queue_.empty() || stop_) {
+    //         return false;
+    //     }
+    //     item = std::move(queue_.front());
+    //     queue_.pop();
+    //     lock.unlock();
+    //     if (maxSize_ > 0) {
+    //         condNotFull_.notify_one();
+    //     }
+    //     return true;
+    // }
 
     /**
      * @brief isEmpty method in the SharedQueue class. This method checks if the queue is empty.

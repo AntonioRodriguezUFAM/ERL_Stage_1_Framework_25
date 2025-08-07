@@ -1333,6 +1333,7 @@ private:
     bool safeLynsynInit();
     bool safeLynsynRelease();
     void resetUsbDevice(libusb_context* context);
+    void cleanupUsb() ;
     void processSample(const LynsynSample& sample);
     void reportError(const std::string& msg);
     PowerStats convertLynsynSampleToPowerStats(const LynsynSample& sample);
@@ -1360,10 +1361,22 @@ private:
     //bool initialized_ = false;
     //static constexpr uint16_t VENDOR_ID = /* Lynsyn VID */;
     //static constexpr uint16_t PRODUCT_ID = /* Lynsyn PID */;
-    static constexpr uint16_t VENDOR_ID = 0x10c4; // Vendor ID
-    static constexpr uint16_t PRODUCT_ID = 0x8c1e; // Product ID
+    //static constexpr uint16_t VENDOR_ID = 0x10c4; // Vendor ID
+    //static constexpr uint16_t PRODUCT_ID = 0x8c1e; // Product ID
    // static constexpr uint16_t VENDOR_ID = 0x0403; // Replace with Lynsyn VID
     //static constexpr uint16_t PRODUCT_ID = 0x6015; // Replace with Lynsyn PID
+
+    /**
+     * run on terminal:  udevadm info --name=/dev/bus/usb/001/002 --attribute-walk
+     * ATTR{idVendor}=="10c4"
+     * ATTR{idProduct}=="8c1e"
+     * ATTR{product}=="Lynsyn"
+     * ATTR{manufacturer}=="NTNU"
+
+    */
+    static constexpr uint16_t VENDOR_ID = 0x10c4;   // ? From idVendor
+    static constexpr uint16_t PRODUCT_ID = 0x8c1e;  // ? From idProduct
+
 };
 
 // Implementation of LynsynMonitorConcrete methods
@@ -1476,23 +1489,27 @@ bool LynsynMonitorConcrete::safeLynsynInit() {
                 continue;
             }
 
+            //reset the device to ensure it's in a clean state
+
+            // ret = libusb_reset_device(handle);
+            // if (ret != LIBUSB_SUCCESS) {
+            //     spdlog::warn("[Lynsyn] USB reset failed: {}", libusb_error_name(ret));
+            //     libusb_release_interface(handle, 1);
+            //     libusb_close(handle);
+            //     resetUsbDevice(context);
+            //     if (attempt < MAX_INIT_ATTEMPTS) {
+            //         std::this_thread::sleep_for(INIT_RETRY_DELAY);
+            //     }
+            //     continue;
+            // }
+
+            // Claim the interface
+
             ret = libusb_claim_interface(handle, 1);
             if (ret != LIBUSB_SUCCESS) {
                 spdlog::warn("[Lynsyn] Could not claim interface 0x1, error: {}", libusb_error_name(ret));
                 libusb_close(handle);
-                resetUsbDevice(context);
-                if (attempt < MAX_INIT_ATTEMPTS) {
-                    std::this_thread::sleep_for(INIT_RETRY_DELAY);
-                }
-                continue;
-            }
-
-            ret = libusb_reset_device(handle);
-            if (ret != LIBUSB_SUCCESS) {
-                spdlog::warn("[Lynsyn] USB reset failed: {}", libusb_error_name(ret));
-                libusb_release_interface(handle, 1);
-                libusb_close(handle);
-                resetUsbDevice(context);
+                //resetUsbDevice(context);
                 if (attempt < MAX_INIT_ATTEMPTS) {
                     std::this_thread::sleep_for(INIT_RETRY_DELAY);
                 }
@@ -1505,8 +1522,8 @@ bool LynsynMonitorConcrete::safeLynsynInit() {
             spdlog::info("[Lynsyn] Initialization successful");
             return true;
         }
-
-        libusb_exit(context);
+        safeLynsynRelease();
+        //libusb_exit(context);
         reportError("Lynsyn initialization failed after multiple attempts");
         return false;
     } catch (const std::exception& e) {
@@ -1608,13 +1625,11 @@ void LynsynMonitorConcrete::resetUsbDevice(libusb_context* context) {
     }
 }
 //======================================================================================
-
 bool LynsynMonitorConcrete::initialize() {
     try {
-        int retries = 5;
-        for (int i = 0; i < retries; ++i) {
         std::lock_guard lock(usbMutex_);
-        
+        spdlog::debug("[Lynsyn] Entering initialize()");
+
         if (initialized_) {
             spdlog::warn("[Lynsyn] Already initialized");
             return true;
@@ -1625,66 +1640,122 @@ bool LynsynMonitorConcrete::initialize() {
             return false;
         }
 
-        int ret = libusb_init(&context_);
-            if (ret != LIBUSB_SUCCESS) {
-                spdlog::warn("[Lynsyn] libusb_init failed with error: {}", libusb_error_name(ret));
-                continue;
-            }
+        // ? Already opened & claimed in safeLynsynInit()
 
-        // Initialize USB context
-        handle_ = libusb_open_device_with_vid_pid(context_, VENDOR_ID, PRODUCT_ID);
-            if (!handle_) {
-                spdlog::warn("[Lynsyn] Failed to open device, attempt {}/{}", i + 1, retries);
-                libusb_exit(context_);
-                context_ = nullptr;
-                continue;
-            }
-
-        ret = libusb_claim_interface(handle_, 1);
-            if (ret != LIBUSB_SUCCESS) {
-                spdlog::warn("[Lynsyn] Could not claim interface 0x1, error number {}", ret);
-                libusb_close(handle_);
-                libusb_exit(context_);
-                handle_ = nullptr;
-                context_ = nullptr;
-                continue;
-            }
-
-        ret = libusb_reset_device(handle_);
-            if (ret != LIBUSB_SUCCESS) {
-                spdlog::error("[Lynsyn] USB reset failed with code: {}", libusb_error_name(ret));
-                libusb_release_interface(handle_, 1);
-                libusb_close(handle_);
-                libusb_exit(context_);
-                handle_ = nullptr;
-                context_ = nullptr;
-                continue;
-            }
-
-        // Get device info
-        uint8_t hwVer, bootVer, swVer;
-        double r[LYNSYN_MAX_SENSORS];
+        // ? Get device info after setup
+        uint8_t hwVer = 0, bootVer = 0, swVer = 0;
+        double r[LYNSYN_MAX_SENSORS] = {};
         if (!lynsyn_getInfo(&hwVer, &bootVer, &swVer, r)) {
             reportError("Failed to get Lynsyn device info");
+            cleanupUsb();  // optional
             return false;
         }
 
-        spdlog::info("[Lynsyn] Initialized - HW: {}, SW: {}", 
-                    hwVer, swVer);           
+        spdlog::info("[Lynsyn] Initialized - HW: {}, SW: {}", hwVer, swVer);
         initialized_ = true;
         return true;
 
-        }
-
-        spdlog::error("[Lynsyn] Lynsyn initialization failed after multiple attempts");
-        initialized_ = false;
+    } catch (const std::exception& e) {
+        reportError(fmt::format("Exception in initialize(): {}", e.what()));
         return false;
-
-        } catch (const std::exception& e) {
-            reportError(fmt::format("Exception in initialize: {}", e.what()));
-            return false;
-        }
+    }
 }
+
+//======================================================================================
+
+// bool LynsynMonitorConcrete::initialize() {
+//     try {
+//         int retries = 5;
+//         spdlog::debug("[Lynsyn] Entering initialize.");
+//         for (int i = 0; i < retries; ++i) {
+//         std::lock_guard lock(usbMutex_);
+        
+//         if (initialized_) {
+//             spdlog::warn("[Lynsyn] Already initialized");
+//             return true;
+//         }
+
+//         if (!safeLynsynInit()) {
+//             reportError("Lynsyn initialization failed after multiple attempts");
+//             return false;
+//         }
+
+//         int ret = libusb_init(&context_);
+//             if (ret != LIBUSB_SUCCESS) {
+//                 spdlog::warn("[Lynsyn] libusb_init failed with error: {}", libusb_error_name(ret));
+//                 continue;
+//             }
+//             spdlog::info("[Lynsyn] libusb initialized successfully");
+
+//         // Initialize USB context
+//         handle_ = libusb_open_device_with_vid_pid(context_, VENDOR_ID, PRODUCT_ID);
+//             if (!handle_) {
+//                 spdlog::warn("[Lynsyn] Failed to open device, attempt {}/{}", i + 1, retries);
+//                 libusb_exit(context_);
+//                 context_ = nullptr;
+//                 continue;
+//             }else {
+//                 spdlog::info("[Lynsyn] USB device opened successfully Vendor ID{} ",VENDOR_ID);
+//             }
+
+//         // ? Optional: Reset early to ensure clean state
+//            // Optional: Reset early to ensure clean state
+//             ret = libusb_reset_device(handle_);
+//             if (ret != LIBUSB_SUCCESS) {
+//                 spdlog::warn("[Lynsyn] USB reset failed with code: {}", libusb_error_name(ret));
+//                 libusb_close(handle_);
+//                 libusb_exit(context_);
+//                 handle_ = nullptr;
+//                 context_ = nullptr;
+//                 return false;
+//             }
+//             spdlog::info("[Lynsyn] USB reset successful");
+
+//         // Claim interface 1 Now claim interface AFTER reset
+//         // Note: Interface 0 is often used for control transfers, interface 1 is for data
+//         // Now claim interface 1 (data interface)
+//             // Note: Interface 0 is often used for control transfers, interface 1 is for data
+//             // Now claim interface 1 (data interface)
+//         ret = libusb_claim_interface(handle_, 1);
+//             if (ret != LIBUSB_SUCCESS) {
+//                 spdlog::warn("[Lynsyn] Could not claim interface 0x1, error number {}", ret);
+//                 libusb_close(handle_);
+//                 libusb_exit(context_);
+//                 handle_ = nullptr;
+//                 context_ = nullptr;
+//                 continue;
+//             }
+//             spdlog::info("[Lynsyn] Interface 1 claimed successfully");
+
+        
+
+//         // Get device info
+//         uint8_t hwVer, bootVer, swVer;
+//         double r[LYNSYN_MAX_SENSORS];
+//         if (!lynsyn_getInfo(&hwVer, &bootVer, &swVer, r)) {
+//             reportError("Failed to get Lynsyn device info");
+//             return false;
+//         }
+
+//         spdlog::info("[Lynsyn] Initialized - HW: {}, SW: {}", 
+//                     hwVer, swVer);           
+//         initialized_ = true;
+//         return true;
+
+//         }
+
+//         spdlog::error("[Lynsyn] Lynsyn initialization failed after multiple attempts");
+//         initialized_ = false;
+//         return false;
+
+//         } catch (const std::exception& e) {
+//             reportError(fmt::format("Exception in initialize: {}", e.what()));
+//             return false;
+//         }
+// }
+//=======================================================================================
+
+
 
 void LynsynMonitorConcrete::startMonitoring() {
     if (!initialized_) {
@@ -1772,6 +1843,19 @@ void LynsynMonitorConcrete::stop() {
     
     spdlog::info("[Lynsyn] Monitoring stopped");
 }
+
+void LynsynMonitorConcrete::cleanupUsb() {
+    if (handle_) {
+        libusb_release_interface(handle_, 1); // safe
+        libusb_close(handle_);
+        handle_ = nullptr;
+    }
+    if (context_) {
+        libusb_exit(context_);
+        context_ = nullptr;
+    }
+}
+
 
 void LynsynMonitorConcrete::monitoringThreadLoop() {
     spdlog::info("[Lynsyn] Monitoring thread started");

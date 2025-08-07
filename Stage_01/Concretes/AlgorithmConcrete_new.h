@@ -1720,11 +1720,11 @@ inline AlgorithmConcrete::AlgorithmConcrete(std::shared_ptr<SharedQueue<std::sha
         if (algoConfig_.algorithmType == AlgorithmType::OpticalFlow_LucasKanade) {
             opticalFlowProcessor_ = std::make_unique<LucasKanadeOpticalFlow>(algoConfig_.opticalFlowConfig);
         }
-    if (!inputQueueZeroCopy_ || !outputQueueZeroCopy_) {
-            spdlog::error("[AlgorithmConcrete] ZeroCopy queues must be non-null.");
-            throw std::runtime_error("Invalid ZeroCopy queues");
-        }
-        spdlog::info("[AlgorithmConcrete] Constructor with ZeroCopy queues.");
+    // if (!inputQueueZeroCopy_ || !outputQueueZeroCopy_) {
+    //         spdlog::error("[AlgorithmConcrete] ZeroCopy queues must be non-null.");
+    //         throw std::runtime_error("Invalid ZeroCopy queues");
+    //     }
+    //     spdlog::info("[AlgorithmConcrete] Constructor with ZeroCopy queues.");
     // Ensure the queues are initialized
     if (!inputQueueZeroCopy_)
         spdlog::error("[AlgorithmConcrete] Constructor: inputQueueZeroCopy_ is NULL!");
@@ -1805,27 +1805,56 @@ inline bool AlgorithmConcrete::isRunning() const {
 }
 
 // ---------------- IAlgorithm Overrides ----------------
-
+// ---------------- IAlgorithm Overrides ----------------
 inline void AlgorithmConcrete::startAlgorithm() {
+    spdlog::debug("[AlgorithmConcrete::startAlgorithm] Entering function.");
+
     if (running_) {
         spdlog::warn("[AlgorithmConcrete] Algorithm is already running.");
         return;
     }
+
+    // Diagnostic: Print pointer addresses
+    spdlog::debug("[AlgorithmConcrete] inputQueueZeroCopy_ address: {}", static_cast<const void*>(inputQueueZeroCopy_.get()));
+    spdlog::debug("[AlgorithmConcrete] outputQueueZeroCopy_ address: {}", static_cast<const void*>(outputQueueZeroCopy_.get()));
+    spdlog::debug("[AlgorithmConcrete] inputQueue_ address: {}", static_cast<const void*>(inputQueue_.get()));
+    spdlog::debug("[AlgorithmConcrete] outputQueue_ address: {}", static_cast<const void*>(outputQueue_.get()));
+
+    // Defensive checks
+    if (!inputQueueZeroCopy_ && !inputQueue_) {
+        spdlog::error("[AlgorithmConcrete] ERROR: All input queues are null!");
+    }
+    if (!outputQueueZeroCopy_ && !outputQueue_) {
+        spdlog::error("[AlgorithmConcrete] ERROR: All output queues are null!");
+    }
+
     running_ = true;
-    if (inputQueueZeroCopy_ && outputQueueZeroCopy_) {
+
+    try {
+        if (inputQueueZeroCopy_ && outputQueueZeroCopy_) {
+            spdlog::debug("[AlgorithmConcrete] Launching ZeroCopy thread.");
             threadManager_.addThread("AlgorithmProcessingZeroCopy",
-                                    std::thread(&AlgorithmConcrete::threadLoopZeroCopy, this));
+                                     std::thread(&AlgorithmConcrete::threadLoopZeroCopy, this));
         } else if (inputQueue_ && outputQueue_) {
+            spdlog::debug("[AlgorithmConcrete] Launching Standard thread.");
             threadManager_.addThread("AlgorithmProcessing",
-                                    std::thread(&AlgorithmConcrete::threadLoop, this));
+                                     std::thread(&AlgorithmConcrete::threadLoop, this));
         } else {
-            spdlog::error("[AlgorithmConcrete] No valid queues configured.");
+            spdlog::error("[AlgorithmConcrete] No valid queues configured. Thread not started.");
             running_ = false;
             return;
         }
+
         spdlog::info("[AlgorithmConcrete] Algorithm thread started, mode: {}.",
                      algorithmTypeToString(algoConfig_.algorithmType));
+    } catch (const std::exception& ex) {
+        spdlog::error("[AlgorithmConcrete] Exception during thread start: {}", ex.what());
+        running_ = false;
+    }
+
+    spdlog::debug("[AlgorithmConcrete::startAlgorithm] Exiting function.");
 }
+
 
 inline void AlgorithmConcrete::stopAlgorithm() {
     if (!running_) {
@@ -1951,76 +1980,187 @@ inline void AlgorithmConcrete::threadLoop() {
                  algorithmTypeToString(algoConfig_.algorithmType));
 }
 
+// // Loop ZeroCopy
+// inline void AlgorithmConcrete::threadLoopZeroCopy() {
+
+//     spdlog::debug("[AlgorithmConcrete::threadLoopZeroCopy] Started on thread id: {}", std::this_thread::get_id());
+
+// if (!inputQueueZeroCopy_ || !outputQueueZeroCopy_) {
+//     spdlog::critical("[AlgorithmConcrete::threadLoopZeroCopy] NULL QUEUE POINTER detected! input={}, output={}",
+//                      static_cast<const void*>(inputQueueZeroCopy_.get()),
+//                      static_cast<const void*>(outputQueueZeroCopy_.get()));
+//     return;
+// }
+
+    
+//     auto tStart = std::chrono::steady_clock::now();
+    
+//     while (running_) {
+//         std::shared_ptr<ZeroCopyFrameData> inputFrame;
+//         std::shared_ptr<ZeroCopyFrameData> outputFrame;
+//         spdlog::debug("[AlgorithmConcrete] Checking inputQueue_, size={}", inputQueue_->size());
+//         spdlog::debug("[AlgorithmConcrete] Checking outputQueue_, size={}", outputQueue_->size());
+        
+//         // Check if the input queue is empty
+//         spdlog::debug("[AlgorithmConcrete] Checking cam2Alg, size={}", inputQueueZeroCopy_->size());
+        
+//         if (!inputQueueZeroCopy_->try_pop(inputFrame)) {
+//              if (!inputFrame || !inputFrame->dataPtr) {
+//                 spdlog::error("AlgorithmConcrete received null or invalid frame");
+//                 continue;
+//             }
+//             // Queue empty, yield briefly
+//             spdlog::debug("[AlgorithmConcrete] No frame available in cam2Alg= inputFrame is null.");
+//             std::this_thread::sleep_for(std::chrono::milliseconds(5)); // Increased from 1ms
+//             spdlog::debug("[AlgorithmConcrete] Yielding thread, waiting 5ms for new frames.");
+            
+        
+//         spdlog::info("[AlgorithmConcrete] Dequeued camera input frame size {}", inputFrame->size);
+
+//         // Process the zero-copy frame
+
+//         try{
+//             metricAggregator_->beginFrame(inputFrame->frameNumber, stats_); // Signal frame start
+       
+//         if (processFrameZeroCopy(inputFrame, outputFrame)) {
+//             spdlog ::debug("[AlgorithmConcrete] ZeroCopy processing successful: frameNumber={}",
+//                      inputFrame->frameNumber);
+            
+//             outputQueueZeroCopy_->push(outputFrame);
+
+//             // In AlgorithmConcrete::processLoop
+//             spdlog::debug("[AlgorithmConcrete] Pushed frame {} to alg2Disp, size={}", outputFrame->frameNumber,outputQueueZeroCopy_->size());
+            
+//             // spdlog::debug("[AlgorithmConcrete] ZeroCopy output pushed: frameNumber={}",
+//             //          outputFrame->frameNumber);
+            
+//             framesCount_++;
+
+//             double elapsedSec = std::chrono::duration<double>(
+//                 std::chrono::steady_clock::now() - tStart).count();
+//             if (elapsedSec >= 1.0) {
+//                 updateMetrics(elapsedSec,inputFrame->frameNumber);
+//                 tStart = std::chrono::steady_clock::now();
+//                 framesCount_ = 0;
+//                 totalProcTime_ = 0.0;
+//             }
+//         }else {
+//             spdlog::warn("[AlgorithmConcrete] ZeroCopy processing failed for frameNumber={}",
+//                          inputFrame->frameNumber);  
+//              std::this_thread::sleep_for(std::chrono::milliseconds(10));
+//         }
+//     }catch (const std::exception& e) {
+//             spdlog::error("[AlgorithmConcrete] Exception in threadLoopZeroCopy: {}", e.what());
+//             reportError("Exception in threadLoopZeroCopy: " + std::string(e.what()));
+//             running_ = false;
+//             break;
+//         }
+//     }
+//     } 
+//     // If we reach here, the thread is stopping      
+        
+//     spdlog::info("[AlgorithmConcrete] Exiting ZeroCopy thread loop ({}).",
+//                  algorithmTypeToString(algoConfig_.algorithmType));
+// }
+//=======================================================================================================
 // Loop ZeroCopy
 inline void AlgorithmConcrete::threadLoopZeroCopy() {
+    //spdlog::debug("[AlgorithmConcrete::threadLoopZeroCopy] Started on thread id: {}", std::this_thread::get_id());
+    // Using hash to convert thread::id to a printable number
+    spdlog::debug("[AlgorithmConcrete::threadLoopZeroCopy] Started on thread id: {}", 
+              std::hash<std::thread::id>{}(std::this_thread::get_id()));    
+    // Or use stringstream for better readability
 
-    //  if (!inputQueueZeroCopy_) {
-    //     spdlog::error("[AlgorithmConcrete] threadLoopZeroCopy: inputQueueZeroCopy_ is null, aborting thread.");
-    //     return;
-    // }
-    // if (!outputQueueZeroCopy_) {
-    //     spdlog::error("[AlgorithmConcrete] threadLoopZeroCopy: outputQueueZeroCopy_ is null, aborting thread.");
-    //     return;
-    // }
-    
+    std::stringstream ss;
+    ss << std::this_thread::get_id();
+    spdlog::debug("[AlgorithmConcrete::threadLoopZeroCopy] Started on thread id: {}", ss.str());
+
+
+    // Validate internal queues before looping
+    if (!inputQueueZeroCopy_ || !outputQueueZeroCopy_) {
+        spdlog::critical("[AlgorithmConcrete::threadLoopZeroCopy] NULL QUEUE POINTER detected! inputQueueZeroCopy_={}, outputQueueZeroCopy_={}",
+                         static_cast<const void*>(inputQueueZeroCopy_.get()),
+                         static_cast<const void*>(outputQueueZeroCopy_.get()));
+        running_ = false;
+        return;
+    }
+
     auto tStart = std::chrono::steady_clock::now();
-    
+
     while (running_) {
         std::shared_ptr<ZeroCopyFrameData> inputFrame;
         std::shared_ptr<ZeroCopyFrameData> outputFrame;
-        spdlog::debug("[AlgorithmConcrete] Checking inputQueue_, size={}", inputQueue_->size());
-        spdlog::debug("[AlgorithmConcrete] Checking outputQueue_, size={}", outputQueue_->size());
-        
-        // Check if the input queue is empty
-        spdlog::debug("[AlgorithmConcrete] Checking cam2Alg, size={}", inputQueueZeroCopy_->size());
-        
+
+        spdlog::debug("[AlgorithmConcrete] inputQueueZeroCopy size: {}", inputQueueZeroCopy_->size());
+        spdlog::debug("[AlgorithmConcrete] outputQueueZeroCopy size: {}", outputQueueZeroCopy_->size());
+
         if (!inputQueueZeroCopy_->try_pop(inputFrame)) {
-            // Queue empty, yield briefly
-            spdlog::debug("[AlgorithmConcrete] No frame available in cam2Alg= inputFrame is null.");
-            std::this_thread::sleep_for(std::chrono::milliseconds(5)); // Increased from 1ms
-            spdlog::debug("[AlgorithmConcrete] Yielding thread, waiting 5ms for new frames.");
+            spdlog::debug("[AlgorithmConcrete] cam2Alg is empty. Yielding...");
+            std::this_thread::sleep_for(std::chrono::milliseconds(5));
             continue;
         }
-        spdlog::info("[AlgorithmConcrete] Dequeued camera input frame size {}", inputFrame->size);
 
-        // Process the zero-copy frame
-
-        try{
-            metricAggregator_->beginFrame(inputFrame->frameNumber, stats_); // Signal frame start
-       
-        if (processFrameZeroCopy(inputFrame, outputFrame)) {
-            spdlog ::debug("[AlgorithmConcrete] ZeroCopy processing successful: frameNumber={}",
-                     inputFrame->frameNumber);
-            
-            outputQueueZeroCopy_->push(outputFrame);
-
-            // In AlgorithmConcrete::processLoop
-            spdlog::debug("[AlgorithmConcrete] Pushed frame {} to alg2Disp, size={}", outputFrame->frameNumber,outputQueueZeroCopy_->size());
-            
-            // spdlog::debug("[AlgorithmConcrete] ZeroCopy output pushed: frameNumber={}",
-            //          outputFrame->frameNumber);
-            
-            framesCount_++;
-
-            double elapsedSec = std::chrono::duration<double>(
-                std::chrono::steady_clock::now() - tStart).count();
-            if (elapsedSec >= 1.0) {
-                updateMetrics(elapsedSec,inputFrame->frameNumber);
-                tStart = std::chrono::steady_clock::now();
-                framesCount_ = 0;
-                totalProcTime_ = 0.0;
-            }
+        if (!inputFrame) {
+            spdlog::warn("[AlgorithmConcrete] Received null inputFrame pointer!");
+            continue;
         }
-    }catch (const std::exception& e) {
+
+        if (!inputFrame->isValid()) {
+            spdlog::warn("[AlgorithmConcrete] Received invalid inputFrame (frameNumber={}, DataPtr={}, ts={})",
+                         inputFrame->frameNumber, inputFrame->dataPtr, formatTimestamp(inputFrame->captureTime));
+            continue;
+        }
+
+        spdlog::info("[AlgorithmConcrete] Dequeued camera input frame: frameNumber={}, size={}",
+                     inputFrame->frameNumber, inputFrame->size);
+
+        try {
+            // Begin profiling for this frame
+            metricAggregator_->beginFrame(inputFrame->frameNumber, stats_);
+
+            // Process the frame
+            if (processFrameZeroCopy(inputFrame, outputFrame)) {
+                if (outputFrame && outputFrame->isValid()) {
+                    outputQueueZeroCopy_->push(outputFrame);
+
+                    spdlog::debug("[AlgorithmConcrete] Pushed frame {} to alg2Disp. Queue size={}",
+                                  outputFrame->frameNumber, outputQueueZeroCopy_->size());
+
+                    framesCount_++;
+
+                    double elapsedSec = std::chrono::duration<double>(
+                        std::chrono::steady_clock::now() - tStart).count();
+
+                    if (elapsedSec >= 1.0) {
+                        updateMetrics(elapsedSec, inputFrame->frameNumber);
+                        tStart = std::chrono::steady_clock::now();
+                        framesCount_ = 0;
+                        totalProcTime_ = 0.0;
+                    }
+                } else {
+                    spdlog::warn("[AlgorithmConcrete] Output frame from ZeroCopy processing was null or invalid.");
+                }
+            } else {
+                spdlog::warn("[AlgorithmConcrete] ZeroCopy processing failed for frameNumber={}", inputFrame->frameNumber);
+                std::this_thread::sleep_for(std::chrono::milliseconds(10));
+            }
+
+        } catch (const std::exception& e) {
             spdlog::error("[AlgorithmConcrete] Exception in threadLoopZeroCopy: {}", e.what());
             reportError("Exception in threadLoopZeroCopy: " + std::string(e.what()));
             running_ = false;
             break;
         }
     }
-    spdlog::info("[AlgorithmConcrete] Exiting ZeroCopy thread loop ({}).",
+
+    spdlog::info("[AlgorithmConcrete] Exiting ZeroCopy thread loop (mode: {}).",
                  algorithmTypeToString(algoConfig_.algorithmType));
 }
+
+
+//===============================================================================================================
+
+
 
 // ---------------- Processing Functions (FrameData) ----------------
 
@@ -2089,68 +2229,192 @@ inline bool AlgorithmConcrete::processFrame(const FrameData& inputFrame, FrameDa
 // ------------------------------------------------------------------
 // CORRECTED CODE
 // ------------------------------------------------------------------
+// inline bool AlgorithmConcrete::processFrameZeroCopy(
+//     const std::shared_ptr<ZeroCopyFrameData>& inputFrame,
+//     std::shared_ptr<ZeroCopyFrameData>& outputFrame)
+// {
+//     spdlog::debug("[AlgorithmConcrete] Checking cam2Alg, size={}", inputQueueZeroCopy_->size());
+    
+//     // if (!inputQueueZeroCopy_ || !outputQueueZeroCopy_) {
+//     //     spdlog::error("[AlgorithmConcrete] Zero-copy queues are not initialized.");
+//     //     return false;
+//     // }
+//     if (!inputFrame || !inputFrame->dataPtr || inputFrame->size == 0) {
+//         spdlog::error("[AlgorithmConcrete] Invalid zero-copy input frame.");
+//         return false;
+//     }
+
+//     auto start = std::chrono::steady_clock::now();
+
+//     // The switch will populate the member `processedBuffer_`.
+
+//     // Ensure the internal buffer is ready.
+//     processedBuffer_.resize(inputFrame->size);
+
+//     // We will create a memory-safe output frame from it *after* the switch.
+//      // Run the chosen algorithm. ALL algorithms now write to `processedBuffer_`.
+//     switch (algoConfig_.algorithmType) {
+//         case AlgorithmType::Invert:
+//             processInvertZeroCopy(inputFrame);
+//             break;
+//         case AlgorithmType::Grayscale:
+//             processGrayscaleZeroCopy(inputFrame);
+//             break;
+//         case AlgorithmType::EdgeDetection:
+//             processEdgeDetectionZeroCopy(inputFrame);
+//             break;
+//         case AlgorithmType::GaussianBlur:
+//             processGaussianBlurZeroCopy(inputFrame);
+//             break;
+//         // ... other cases
+//         case AlgorithmType::OpticalFlow_LucasKanade:
+//             processOpticalFlow(inputFrame);
+//             break;
+//         case AlgorithmType::SobelEdge: processSobelEdgeZeroCopy(inputFrame); break;
+//         case AlgorithmType::MedianFilter: processMedianFilterZeroCopy(inputFrame); break;
+//         case AlgorithmType::HistogramEqualization: processHistogramEqualizationZeroCopy(inputFrame); break;
+//         case AlgorithmType::HeterogeneousGaussianBlur: processHeterogeneousGaussianBlurZeroCopy(inputFrame); break;
+//         default:
+//             //spdlog::warn("[AlgorithmConcrete] Unknown algorithm type in processFrameZeroCopy().");
+//             // Still create a copy of the original frame to avoid pipeline stall
+//             //processedBuffer_.assign(static_cast<uint8_t*>(inputFrame->dataPtr), static_cast<uint8_t*>(inputFrame->dataPtr) + inputFrame->size);
+
+//             spdlog::warn("[AlgorithmConcrete] Unknown algorithm type. Passing frame through.");
+//             // Copy input to output buffer to avoid breaking the pipeline
+//             memcpy(processedBuffer_.data(), inputFrame->dataPtr, inputFrame->size);
+
+//             break;
+//     }
+    
+//     // Create a new vector from the processed data and wrap it in a shared_ptr.
+//     auto processed_data_vec = std::make_shared<std::vector<uint8_t>>(processedBuffer_);
+
+//     // Create the memory-safe output frame. The ZeroCopyFrameData object
+//     // will now correctly manage the lifetime of its data via the shared_ptr.
+//     outputFrame = std::make_shared<ZeroCopyFrameData>(
+//         processed_data_vec,
+//         processed_data_vec->size(),
+//         inputFrame->width,
+//         inputFrame->height,
+//         inputFrame->bufferIndex,
+//         inputFrame->frameNumber
+//     );
+
+//     auto end = std::chrono::steady_clock::now();
+//     lastProcessingTime_ = std::chrono::duration<double, std::milli>(end - start).count();
+//     totalProcTime_     += lastProcessingTime_;
+    
+//     // The metric aggregator should be updated here using the new frame-centric API
+//     // Use the correct V2 aggregator API
+//     if(metricAggregator_) {
+//         //AlgorithmStats stats(std::chrono::system_clock::now());
+//         AlgorithmStats stats(inputFrame->captureTime);
+//         //AlgorithmStats stats();
+//         stats.inferenceTimeMs = lastProcessingTime_;
+//         stats.confidenceScore = 1.0; // Assuming 100% confidence for now
+//         stats.fps = getLastFPS();
+//         stats.avgProcTimeMs = avgProcTime_;
+//         stats.totalProcTimeMs = totalProcTime_;
+//         stats.framesCount = framesCount_;
+//         stats.cudaKernelTimeMs = 0.0; // Assuming no CUDA kernel time for now
+//         cudaMemGetInfo(&stats.gpuFreeMemory, &stats.gpuTotalMemory); // Get GPU memory stats    
+//         // Populate other stats if available...
+//         // TODO: Populate other stats like GPU memory if applicable
+//         metricAggregator_->mergeAlgorithm(outputFrame->frameNumber, stats);
+//         // Modify to log AlgorithmStats to erl_training_data.json for ERL training.
+//         //metricAggregator_->mergeAlgorithm(outputFrame->frameNumber, stats, "/tmp/build/erl_training_data.json");
+//     }
+    
+//     return true;
+// }
+
+//=========================================================================================================================================
 inline bool AlgorithmConcrete::processFrameZeroCopy(
     const std::shared_ptr<ZeroCopyFrameData>& inputFrame,
     std::shared_ptr<ZeroCopyFrameData>& outputFrame)
 {
-    spdlog::debug("[AlgorithmConcrete] Checking cam2Alg, size={}", inputQueueZeroCopy_->size());
-    
-    // if (!inputQueueZeroCopy_ || !outputQueueZeroCopy_) {
-    //     spdlog::error("[AlgorithmConcrete] Zero-copy queues are not initialized.");
-    //     return false;
-    // }
-    if (!inputFrame || !inputFrame->dataPtr || inputFrame->size == 0) {
-        spdlog::error("[AlgorithmConcrete] Invalid zero-copy input frame.");
+    spdlog::debug("[AlgorithmConcrete::processFrameZeroCopy] Entered with inputFrame ptr: {}", static_cast<const void*>(inputFrame.get()));
+
+    // Validate input frame
+    if (!inputFrame) {
+        spdlog::error("[AlgorithmConcrete::processFrameZeroCopy] inputFrame is nullptr.");
         return false;
     }
 
+    if (!inputFrame->isValid()) {
+        spdlog::warn("[AlgorithmConcrete::processFrameZeroCopy] Invalid inputFrame (frameNumber={}, Dataptr={}, ts={})",
+                     inputFrame->frameNumber, inputFrame->dataPtr, formatTimestamp(inputFrame->captureTime));
+        return false;
+    }
+
+    if (!inputFrame->dataPtr || inputFrame->size == 0) {
+        spdlog::error("[AlgorithmConcrete::processFrameZeroCopy] Invalid dataPtr or size: dataPtr={}, size={}",
+                      static_cast<const void*>(inputFrame->dataPtr), inputFrame->size);
+        return false;
+    }
+
+    spdlog::debug("[AlgorithmConcrete] Starting processing frameNumber={} ({}x{}, size={})",
+                  inputFrame->frameNumber, inputFrame->width, inputFrame->height, inputFrame->size);
+
     auto start = std::chrono::steady_clock::now();
 
-    // The switch will populate the member `processedBuffer_`.
-
-    // Ensure the internal buffer is ready.
-    processedBuffer_.resize(inputFrame->size);
-
-    // We will create a memory-safe output frame from it *after* the switch.
-     // Run the chosen algorithm. ALL algorithms now write to `processedBuffer_`.
-    switch (algoConfig_.algorithmType) {
-        case AlgorithmType::Invert:
-            processInvertZeroCopy(inputFrame);
-            break;
-        case AlgorithmType::Grayscale:
-            processGrayscaleZeroCopy(inputFrame);
-            break;
-        case AlgorithmType::EdgeDetection:
-            processEdgeDetectionZeroCopy(inputFrame);
-            break;
-        case AlgorithmType::GaussianBlur:
-            processGaussianBlurZeroCopy(inputFrame);
-            break;
-        // ... other cases
-        case AlgorithmType::OpticalFlow_LucasKanade:
-            processOpticalFlow(inputFrame);
-            break;
-        case AlgorithmType::SobelEdge: processSobelEdgeZeroCopy(inputFrame); break;
-        case AlgorithmType::MedianFilter: processMedianFilterZeroCopy(inputFrame); break;
-        case AlgorithmType::HistogramEqualization: processHistogramEqualizationZeroCopy(inputFrame); break;
-        case AlgorithmType::HeterogeneousGaussianBlur: processHeterogeneousGaussianBlurZeroCopy(inputFrame); break;
-        default:
-            //spdlog::warn("[AlgorithmConcrete] Unknown algorithm type in processFrameZeroCopy().");
-            // Still create a copy of the original frame to avoid pipeline stall
-            //processedBuffer_.assign(static_cast<uint8_t*>(inputFrame->dataPtr), static_cast<uint8_t*>(inputFrame->dataPtr) + inputFrame->size);
-
-            spdlog::warn("[AlgorithmConcrete] Unknown algorithm type. Passing frame through.");
-            // Copy input to output buffer to avoid breaking the pipeline
-            memcpy(processedBuffer_.data(), inputFrame->dataPtr, inputFrame->size);
-
-            break;
+    // Resize internal buffer to match the input
+    try {
+        processedBuffer_.resize(inputFrame->size);
+    } catch (const std::exception& e) {
+        spdlog::error("[AlgorithmConcrete::processFrameZeroCopy] Buffer resize failed: {}", e.what());
+        return false;
     }
-    
-    // Create a new vector from the processed data and wrap it in a shared_ptr.
-    auto processed_data_vec = std::make_shared<std::vector<uint8_t>>(processedBuffer_);
 
-    // Create the memory-safe output frame. The ZeroCopyFrameData object
-    // will now correctly manage the lifetime of its data via the shared_ptr.
+    // Run the selected algorithm
+    try {
+        spdlog::debug("[AlgorithmConcrete] Running algorithm: {}", algorithmTypeToString(algoConfig_.algorithmType));
+
+        switch (algoConfig_.algorithmType) {
+            case AlgorithmType::Invert:
+                processInvertZeroCopy(inputFrame);
+                break;
+            case AlgorithmType::Grayscale:
+                processGrayscaleZeroCopy(inputFrame);
+                break;
+            case AlgorithmType::EdgeDetection:
+                processEdgeDetectionZeroCopy(inputFrame);
+                break;
+            case AlgorithmType::GaussianBlur:
+                processGaussianBlurZeroCopy(inputFrame);
+                break;
+            case AlgorithmType::SobelEdge:
+                processSobelEdgeZeroCopy(inputFrame);
+                break;
+            case AlgorithmType::MedianFilter:
+                processMedianFilterZeroCopy(inputFrame);
+                break;
+            case AlgorithmType::HistogramEqualization:
+                processHistogramEqualizationZeroCopy(inputFrame);
+                break;
+            case AlgorithmType::HeterogeneousGaussianBlur:
+                processHeterogeneousGaussianBlurZeroCopy(inputFrame);
+                break;
+            case AlgorithmType::OpticalFlow_LucasKanade:
+                processOpticalFlow(inputFrame);
+                break;
+            default:
+                spdlog::warn("[AlgorithmConcrete] Unknown algorithm type. Performing passthrough memcpy.");
+                std::memcpy(processedBuffer_.data(), inputFrame->dataPtr, inputFrame->size);
+                break;
+        }
+    } catch (const std::exception& e) {
+        spdlog::error("[AlgorithmConcrete] Exception during algorithm processing: {}", e.what());
+        return false;
+    }
+
+    // Create memory-safe shared buffer
+    auto processed_data_vec = std::make_shared<std::vector<uint8_t>>(processedBuffer_);
+    if (!processed_data_vec || processed_data_vec->empty()) {
+        spdlog::error("[AlgorithmConcrete] Processed buffer is empty or failed to allocate.");
+        return false;
+    }
+
     outputFrame = std::make_shared<ZeroCopyFrameData>(
         processed_data_vec,
         processed_data_vec->size(),
@@ -2162,31 +2426,38 @@ inline bool AlgorithmConcrete::processFrameZeroCopy(
 
     auto end = std::chrono::steady_clock::now();
     lastProcessingTime_ = std::chrono::duration<double, std::milli>(end - start).count();
-    totalProcTime_     += lastProcessingTime_;
-    
-    // The metric aggregator should be updated here using the new frame-centric API
-    // Use the correct V2 aggregator API
-    if(metricAggregator_) {
-        //AlgorithmStats stats(std::chrono::system_clock::now());
+    totalProcTime_ += lastProcessingTime_;
+
+    spdlog::debug("[AlgorithmConcrete] Frame {} processed in {:.2f} ms", inputFrame->frameNumber, lastProcessingTime_);
+
+    // Update metrics
+    if (metricAggregator_) {
         AlgorithmStats stats(inputFrame->captureTime);
-        //AlgorithmStats stats();
         stats.inferenceTimeMs = lastProcessingTime_;
-        stats.confidenceScore = 1.0; // Assuming 100% confidence for now
+        stats.confidenceScore = 1.0;
         stats.fps = getLastFPS();
         stats.avgProcTimeMs = avgProcTime_;
         stats.totalProcTimeMs = totalProcTime_;
         stats.framesCount = framesCount_;
-        stats.cudaKernelTimeMs = 0.0; // Assuming no CUDA kernel time for now
-        cudaMemGetInfo(&stats.gpuFreeMemory, &stats.gpuTotalMemory); // Get GPU memory stats    
-        // Populate other stats if available...
-        // TODO: Populate other stats like GPU memory if applicable
+        stats.cudaKernelTimeMs = 0.0;
+
+        // Get GPU memory stats
+        if (cudaMemGetInfo(&stats.gpuFreeMemory, &stats.gpuTotalMemory) != cudaSuccess) {
+            spdlog::warn("[AlgorithmConcrete] Failed to retrieve GPU memory info.");
+            stats.gpuFreeMemory = 0;
+            stats.gpuTotalMemory = 0;
+        }
+
+        spdlog::debug("[AlgorithmConcrete] Merging AlgorithmStats for frame {} into aggregator.", outputFrame->frameNumber);
         metricAggregator_->mergeAlgorithm(outputFrame->frameNumber, stats);
-        // Modify to log AlgorithmStats to erl_training_data.json for ERL training.
-        //metricAggregator_->mergeAlgorithm(outputFrame->frameNumber, stats, "/tmp/build/erl_training_data.json");
+    } else {
+        spdlog::warn("[AlgorithmConcrete] metricAggregator_ is nullptr. Skipping mergeAlgorithm.");
     }
-    
+
     return true;
 }
+
+//===========================================================================================================================================
 
 // ---------------- Metric Helpers ----------------
 

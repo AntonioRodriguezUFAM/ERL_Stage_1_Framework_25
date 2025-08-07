@@ -557,71 +557,129 @@ private:
 };
 
 //====================================================================================================
-// Implementation
-inline void SystemMetricsAggregatorConcreteV2::beginFrame(uint64_t id, const CameraStats& s) {
-    if (!s.isValid()) {
-        // Log a warning if the CameraStats is invalid
-              spdlog::warn("[Aggregator] beginFrame({}): invalid CameraStats (fps={}, timestamp={})", 
-                     id, s.fps, formatTimestamp(s.timestamp));
+// // Implementation
+// inline void SystemMetricsAggregatorConcreteV2::beginFrame(uint64_t id, const CameraStats& s) {
+//     if (!s.isValid()) {
+//         // Log a warning if the CameraStats is invalid
+//               spdlog::warn("[Aggregator] beginFrame({}): invalid CameraStats (fps={}, timestamp={})", 
+//                      id, s.fps, formatTimestamp(s.timestamp));
 
-        // spdlog::warn("[Aggregator] beginFrame({}): invalid CameraStats (fps={}, timestamp={})",
-        //      id, s.fps, formatTimestamp(s.timestamp));
+//         // spdlog::warn("[Aggregator] beginFrame({}): invalid CameraStats (fps={}, timestamp={})",
+//         //      id, s.fps, formatTimestamp(s.timestamp));
 
-       // return;
-    }
+//        // return;
+//     }
    
-    // Optional: log only for first few frames
-    if (id < 2 || s.fps < 1.0) {
-        spdlog::debug("[Aggregator] beginFrame({}): first frame or low FPS accepted. ts={}", id, formatTimestamp(s.timestamp));
-    }
+//     // Optional: log only for first few frames
+//     if (id < 2 || s.fps < 1.0) {
+//         spdlog::debug("[Aggregator] beginFrame({}): first frame or low FPS accepted. ts={}", id, formatTimestamp(s.timestamp));
+//     }
 
 
     
-    //auto now = s.timestamp; // ? Use the real captureTime
-    // spdlog::info("[DataConcrete] Camera metrics collection for frame {} at {}.",
-    //                       s.frameNumber, formatTimestamp(now));
+//     //auto now = s.timestamp; // ? Use the real captureTime
+//     // spdlog::info("[DataConcrete] Camera metrics collection for frame {} at {}.",
+//     //                       s.frameNumber, formatTimestamp(now));
             
                   
-    std::lock_guard<std::mutex> lock(mutex_);
+//     std::lock_guard<std::mutex> lock(mutex_);
+//     auto& pf = pending_[id]; // Creates or accesses PendingFrame
+//     pf.cam = s;
+//     pf.hasCam = true;
+//     {
+//         std::lock_guard<std::mutex> cvLock(cvMutex_);
+//         frameStarted_[id] = true;
+//     }
+//     cv_.notify_all();
+
+//     // Prune old frames to prevent memory growth
+//     {
+//         std::lock_guard<std::mutex> lock(mutex_); // Already locked, but explicit for clarity
+//         std::lock_guard<std::mutex> cvLock(cvMutex_);
+//         auto now = std::chrono::system_clock::now();
+//         constexpr std::chrono::seconds maxAge(5); // 5 seconds
+//         constexpr size_t maxPendingFrames = 2000; // Size limit
+
+//         // Iterate over pending_ to remove stale frames
+//         for (auto it = pending_.begin(); it != pending_.end();) {
+//             if (it->second.hasCam && 
+//                 std::chrono::duration_cast<std::chrono::seconds>(now - it->second.cam.timestamp).count() > maxAge.count()) {
+//                 spdlog::debug("[Aggregator] Pruned stale frame {} (age > {}s)", it->first, maxAge.count());
+//                 frameStarted_.erase(it->first); // Remove from frameStarted_
+//                 it = pending_.erase(it); // Remove from pending_ and advance iterator
+//             } else {
+//                 ++it; // Move to next frame
+//             }
+//         }
+
+//         // Enforce size limit if still too many frames
+//         while (pending_.size() > maxPendingFrames) {
+//             auto oldest = pending_.begin();
+//             spdlog::debug("[Aggregator] Pruned oldest frame {} (size limit exceeded: {} > {})", 
+//                           oldest->first, pending_.size(), maxPendingFrames);
+//             frameStarted_.erase(oldest->first);
+//             pending_.erase(oldest);
+//         }
+//     }
+// }
+//==================================================================================================================
+// In SystemMetricsAggregatorConcrete_V3.h, replace the beginFrame method:
+inline void SystemMetricsAggregatorConcreteV2::beginFrame(uint64_t id, const CameraStats& s) {
+    if (!s.isValid()) {
+        spdlog::warn("[Aggregator] beginFrame({}): invalid CameraStats (fps={}, timestamp={})", 
+                     id, s.fps, formatTimestamp(s.timestamp));
+        return;
+    }
+    
+    // Optional: log only for first few frames
+    if (id < 2 || s.fps < 1.0) {
+        spdlog::debug("[Aggregator] beginFrame({}): first frame or low FPS accepted. ts={}", 
+                     id, formatTimestamp(s.timestamp));
+    }
+
+    std::unique_lock<std::mutex> lock(mutex_);
     auto& pf = pending_[id]; // Creates or accesses PendingFrame
     pf.cam = s;
     pf.hasCam = true;
+    
     {
         std::lock_guard<std::mutex> cvLock(cvMutex_);
         frameStarted_[id] = true;
     }
     cv_.notify_all();
+    lock.unlock(); // Release lock early
 
     // Prune old frames to prevent memory growth
-    {
-        std::lock_guard<std::mutex> lock(mutex_); // Already locked, but explicit for clarity
-        std::lock_guard<std::mutex> cvLock(cvMutex_);
-        auto now = std::chrono::system_clock::now();
-        constexpr std::chrono::seconds maxAge(5); // 5 seconds
-        constexpr size_t maxPendingFrames = 2000; // Size limit
+    auto now = std::chrono::system_clock::now();
+    constexpr std::chrono::seconds maxAge(5); // 5 seconds
+    constexpr size_t maxPendingFrames = 2000; // Size limit
 
-        // Iterate over pending_ to remove stale frames
-        for (auto it = pending_.begin(); it != pending_.end();) {
-            if (it->second.hasCam && 
-                std::chrono::duration_cast<std::chrono::seconds>(now - it->second.cam.timestamp).count() > maxAge.count()) {
-                spdlog::debug("[Aggregator] Pruned stale frame {} (age > {}s)", it->first, maxAge.count());
-                frameStarted_.erase(it->first); // Remove from frameStarted_
-                it = pending_.erase(it); // Remove from pending_ and advance iterator
-            } else {
-                ++it; // Move to next frame
-            }
-        }
-
-        // Enforce size limit if still too many frames
-        while (pending_.size() > maxPendingFrames) {
-            auto oldest = pending_.begin();
-            spdlog::debug("[Aggregator] Pruned oldest frame {} (size limit exceeded: {} > {})", 
-                          oldest->first, pending_.size(), maxPendingFrames);
-            frameStarted_.erase(oldest->first);
-            pending_.erase(oldest);
+    std::unique_lock<std::mutex> pruneLock(mutex_);
+    std::lock_guard<std::mutex> cvLock(cvMutex_);
+    
+    // Iterate over pending_ to remove stale frames
+    for (auto it = pending_.begin(); it != pending_.end();) {
+        if (it->second.hasCam && 
+            std::chrono::duration_cast<std::chrono::seconds>(now - it->second.cam.timestamp).count() > maxAge.count()) {
+            spdlog::debug("[Aggregator] Pruned stale frame {} (age > {}s)", it->first, maxAge.count());
+            frameStarted_.erase(it->first); // Remove from frameStarted_
+            it = pending_.erase(it); // Remove from pending_ and advance iterator
+        } else {
+            ++it; // Move to next frame
         }
     }
+
+    // Enforce size limit if still too many frames
+    while (pending_.size() > maxPendingFrames) {
+        auto oldest = pending_.begin();
+        spdlog::debug("[Aggregator] Pruned oldest frame {} (size limit exceeded: {} > {})", 
+                      oldest->first, pending_.size(), maxPendingFrames);
+        frameStarted_.erase(oldest->first);
+        pending_.erase(oldest);
+    }
 }
+//==================================================================================================================
+
 
 
 
