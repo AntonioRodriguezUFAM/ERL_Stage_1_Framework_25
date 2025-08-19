@@ -1255,6 +1255,10 @@
 #include <fmt/format.h>
 #include <iomanip>
 
+// NEW:
+#include <sys/file.h>   // NEW
+#include <fcntl.h>      // NEW
+
 extern "C" {
     #include "../../build/lynsyn-host-software/liblynsyn/lynsyn.h"
     //#include <libusb-1.0/libusb.h>
@@ -1327,6 +1331,11 @@ private:
     static constexpr std::chrono::milliseconds SAMPLE_TIMEOUT{10000};
     static constexpr int MAX_RESET_RETRIES = 3;
 
+    static constexpr uint16_t LYSYN_VID = 0x10c4;        // NEW (confirmed)
+    static constexpr uint16_t LYSYN_PID = 0x8c1e;        // NEW (confirmed)
+    static constexpr int      LYSYN_IFACE = 1;           // NEW (your code uses iface 1)
+
+
     
     // Core Methods
     void monitoringThreadLoop();
@@ -1354,6 +1363,14 @@ private:
 
     // USB-related members
     LynsynMonitorConcrete* parent_;
+    // 
+    int usb_lock_fd_ = -1;                               // NEW process-wide USB fence
+    libusb_context* usb_ctx_ = nullptr;                  // NEW per-device context
+    libusb_device_handle* usb_handle_ = nullptr;         // NEW device handle
+    std::atomic<bool> iface_claimed_{false};             // NEW
+
+    bool reinitializeLynsyn();  // Declaration only
+  
 
 private:
     libusb_context* context_ = nullptr;
@@ -1557,6 +1574,47 @@ bool LynsynMonitorConcrete::safeLynsynInit() {
 //     return success;
 // }
 
+// ==== reinitializeLynsyn(): no hub resets, no sysfs writes ====
+//
+// OLD: wrote to /sys/bus/usb/... or reset hub  dropped camera
+// NEW:
+bool LynsynMonitorConcrete::reinitializeLynsyn() {
+    std::lock_guard<std::mutex> lock(usbMutex_);
+    spdlog::info("[Lynsyn] reinitializeLynsyn()");
+
+    lynsyn_release(); // clear C API state (NEW)
+
+    if (usb_handle_) {
+        if (iface_claimed_) { libusb_release_interface(usb_handle_, LYSYN_IFACE); iface_claimed_ = false; } // NEW
+        libusb_close(usb_handle_); usb_handle_ = nullptr; // NEW
+    }
+    if (!usb_ctx_) {
+        int r = libusb_init(&usb_ctx_);                   // NEW
+        if (r != LIBUSB_SUCCESS) { reportError(std::string("libusb_init failed: ")+libusb_error_name(r)); return false; }
+    }
+    usb_handle_ = libusb_open_device_with_vid_pid(usb_ctx_, LYSYN_VID, LYSYN_PID); // NEW
+    if (!usb_handle_) { reportError("Lynsyn device not found on reinit"); return false; }
+
+    libusb_set_auto_detach_kernel_driver(usb_handle_, 1); // NEW
+    if (libusb_claim_interface(usb_handle_, LYSYN_IFACE) != LIBUSB_SUCCESS) { // NEW
+        reportError("Could not claim Lynsyn interface on reinit");
+        libusb_close(usb_handle_); usb_handle_ = nullptr;
+        return false;
+    }
+    iface_claimed_ = true; // NEW
+
+    if (!lynsyn_init()) { reportError("lynsyn_init() failed on reinit"); return false; } // NEW
+
+    // restart sampling mode
+    if (config_.periodSampling) {
+        lynsyn_startPeriodSampling(config_.durationSec, config_.coreMask);
+    } else if (config_.startBreakpoint && config_.endBreakpoint) {
+        lynsyn_startBpSampling(config_.startBreakpoint, config_.endBreakpoint, config_.coreMask);
+    }
+    spdlog::info("[Lynsyn] Reinitialized (device-only), camera should remain untouched");
+    return true;
+}
+
 
 //======================================================================================
 bool LynsynMonitorConcrete::safeLynsynRelease() {
@@ -1625,40 +1683,50 @@ void LynsynMonitorConcrete::resetUsbDevice(libusb_context* context) {
     }
 }
 //======================================================================================
+// ==== initialize(): own context, open, auto-detach, claim ====
+//
+// OLD: mixed calls, sometimes bus resets, sometimes shared context
+// NEW:
 bool LynsynMonitorConcrete::initialize() {
-    try {
-        std::lock_guard lock(usbMutex_);
-        spdlog::debug("[Lynsyn] Entering initialize()");
+    std::lock_guard<std::mutex> lock(usbMutex_); // NEW: serialize USB
+    if (initialized_) { spdlog::warn("[Lynsyn] Already initialized"); return true; }
 
-        if (initialized_) {
-            spdlog::warn("[Lynsyn] Already initialized");
-            return true;
-        }
+    // NEW: local libusb context
+    int r = libusb_init(&usb_ctx_);                        // NEW
+    if (r != LIBUSB_SUCCESS) { reportError(std::string("libusb_init failed: ")+libusb_error_name(r)); return false; } // NEW
+    libusb_set_option(usb_ctx_, LIBUSB_OPTION_LOG_LEVEL, 3); // NEW
 
-        if (!safeLynsynInit()) {
-            reportError("Lynsyn initialization failed after multiple attempts");
-            return false;
-        }
+    // NEW: open device
+    usb_handle_ = libusb_open_device_with_vid_pid(usb_ctx_, LYSYN_VID, LYSYN_PID); // NEW
+    if (!usb_handle_) { reportError("Lynsyn device not found (VID:PID 10c4:8c1e)"); libusb_exit(usb_ctx_); usb_ctx_=nullptr; return false; } // NEW
 
-        // ? Already opened & claimed in safeLynsynInit()
+    // NEW: auto-detach any kernel driver on iface
+    libusb_set_auto_detach_kernel_driver(usb_handle_, 1); // NEW
 
-        // ? Get device info after setup
-        uint8_t hwVer = 0, bootVer = 0, swVer = 0;
-        double r[LYNSYN_MAX_SENSORS] = {};
-        if (!lynsyn_getInfo(&hwVer, &bootVer, &swVer, r)) {
-            reportError("Failed to get Lynsyn device info");
-            cleanupUsb();  // optional
-            return false;
-        }
-
-        spdlog::info("[Lynsyn] Initialized - HW: {}, SW: {}", hwVer, swVer);
-        initialized_ = true;
-        return true;
-
-    } catch (const std::exception& e) {
-        reportError(fmt::format("Exception in initialize(): {}", e.what()));
-        return false;
+    // NEW: claim the Lynsyn interface only (no bus reset!)
+    r = libusb_claim_interface(usb_handle_, LYSYN_IFACE); // NEW
+    if (r != LIBUSB_SUCCESS) {
+        reportError(std::string("libusb_claim_interface failed: ")+libusb_error_name(r)); // NEW
+        libusb_close(usb_handle_); usb_handle_=nullptr; libusb_exit(usb_ctx_); usb_ctx_=nullptr; // NEW
+        return false; // NEW
     }
+    iface_claimed_ = true; // NEW
+
+    // OLD: various lynsyn_init() sequences with bus resets
+    // NEW: call Lynsyn C API now that the device is exclusively claimed
+    if (!lynsyn_init()) {                                   // NEW
+        reportError("lynsyn_init() failed after USB claim"); // NEW
+        // graceful teardown
+        libusb_release_interface(usb_handle_, LYSYN_IFACE); // NEW
+        iface_claimed_ = false;                              // NEW
+        libusb_close(usb_handle_); usb_handle_ = nullptr;    // NEW
+        libusb_exit(usb_ctx_); usb_ctx_ = nullptr;           // NEW
+        return false;                                        // NEW
+    }
+
+    initialized_ = true; // NEW
+    spdlog::info("[Lynsyn] Initialized (iface claimed; no bus reset)"); // NEW
+    return true; // NEW
 }
 
 //======================================================================================
@@ -1808,40 +1876,45 @@ void LynsynMonitorConcrete::startMonitoring() {
     spdlog::info("[Lynsyn] Monitoring started");
 }
 
+// ==== stop(): release only Lynsyn, not the bus, and avoid double-release ====
+//
+// OLD: multiple paths call lynsyn_release() and sometimes hub resets
+// NEW:
 void LynsynMonitorConcrete::stop() {
     threadShouldExit_ = true;
-    
+
     if (running_) {
         threadManager_.joinThreadsFor(Component::Lynsyn);
         running_ = false;
     }
 
-    if (initialized_ && handle_) {
-            libusb_release_interface(handle_, 1);
-            libusb_close(handle_);
-            libusb_exit(context_);
-            handle_ = nullptr;
-            context_ = nullptr;
-            initialized_ = false;
-            spdlog::info("[Lynsyn] Monitoring stopped");
-        }
-
     {
-        std::lock_guard lock(usbMutex_);
-        if (initialized_) {
-            safeLynsynRelease();
-            initialized_ = false;
+        std::lock_guard<std::mutex> lock(usbMutex_);
+        // Tell Lynsyn C API first
+        lynsyn_release();                    // NEW (idempotent; clears C-side state)
+
+        // Release our claimed interface & handle only
+        if (usb_handle_) {
+            if (iface_claimed_) {
+                libusb_release_interface(usb_handle_, LYSYN_IFACE); // NEW
+                iface_claimed_ = false;
+            }
+            libusb_close(usb_handle_);        // NEW
+            usb_handle_ = nullptr;
+        }
+        if (usb_ctx_) {
+            libusb_exit(usb_ctx_);            // NEW
+            usb_ctx_ = nullptr;
         }
     }
 
-    {
-        std::lock_guard lock(fileMutex_);
-        if (outputFile_.is_open()) {
-            outputFile_.close();
-        }
-    }
-    
-    spdlog::info("[Lynsyn] Monitoring stopped");
+    if (outputFile_.is_open()) outputFile_.close();
+
+    // Release process lock
+    if (usb_lock_fd_ >= 0) { close(usb_lock_fd_); usb_lock_fd_ = -1; } // NEW
+
+    initialized_ = false;
+    spdlog::info("[Lynsyn] Monitoring stopped (device-only cleanup; camera unaffected)"); // NEW
 }
 
 void LynsynMonitorConcrete::cleanupUsb() {

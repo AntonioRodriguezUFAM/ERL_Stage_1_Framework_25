@@ -37,6 +37,9 @@
 #include <vector>
 #include <spdlog/spdlog.h>
 
+
+
+
 /**
  * @class SdlDisplayConcrete
  * @brief Displays frames using SDL. Optionally shows two frames side by side: original and processed.
@@ -330,7 +333,7 @@ inline SdlDisplayConcrete::~SdlDisplayConcrete() {
 
 
 // 1) In the private section add a helper:
-void SdlDisplayConcrete::destroySDLResources()
+inline void SdlDisplayConcrete::destroySDLResources()
 {
     if(texOrig_)   { SDL_DestroyTexture(texOrig_.release());   }
     if(texProc_)   { SDL_DestroyTexture(texProc_.release());   }
@@ -773,20 +776,207 @@ inline bool SdlDisplayConcrete::is_Running() {
 //                                   WORKING - TESTING
 //========================================================================================================================
 // Replace the renderAndPollEvents method in SdlDisplayConcrete with this corrected version:
-inline void SdlDisplayConcrete::renderAndPollEvents() {
-    spdlog::debug("[SdlDisplayConcrete] Entering renderAndPollEvents"); 
+// inline void SdlDisplayConcrete::renderAndPollEvents() {
+//     spdlog::debug("[SdlDisplayConcrete] Entering renderAndPollEvents"); 
 
-    // 1. Check if display is still running
+//     // 1. Check if display is still running
+//     if (!running_) {
+//         spdlog::debug("[SdlDisplayConcrete] renderAndPollEvents called but display is not running.");
+//         return;
+//     }
+    
+//     // 2. Handle SDL events
+//     SDL_Event e;
+//     while (SDL_PollEvent(&e)) {
+//         if (e.type == SDL_QUIT || 
+//             (e.type == SDL_KEYDOWN && e.key.keysym.sym == SDLK_ESCAPE)) {
+//             spdlog::info("[SdlDisplayConcrete] Quit event received; stopping display.");
+//             running_ = false;
+//             return;
+//         }
+//     }
+
+//     auto frameStartTime = std::chrono::steady_clock::now();
+
+//     // 3. Attempt to pop new frames from each queue (do this without holding mutex)
+//     std::shared_ptr<ZeroCopyFrameData> newOriginal, newProcessed;
+//     bool hasNewOriginal = false;
+//     bool hasNewProcessed = false;
+    
+//     if (originalQueue_) {
+//         hasNewOriginal = originalQueue_->try_pop(newOriginal);
+//     }
+//     if (processedQueue_) {
+//         hasNewProcessed = processedQueue_->try_pop(newProcessed);
+//     }
+
+//     // 4. Determine current frames with validity checks
+//     std::shared_ptr<ZeroCopyFrameData> currentOriginal = hasNewOriginal && newOriginal ? 
+//         newOriginal : lastOriginal_;
+    
+//     std::shared_ptr<ZeroCopyFrameData> currentProcessed = hasNewProcessed && newProcessed ? 
+//         newProcessed : lastProcessed_;
+
+//     // 5. Validate frames before processing
+//     bool validOriginal = currentOriginal && currentOriginal->dataPtr &&
+//                      currentOriginal->width > 0 && currentOriginal->height > 0 &&
+//                      currentOriginal->size == static_cast<size_t>(currentOriginal->width * currentOriginal->height * 2);
+                     
+//     bool validProcessed = currentProcessed && currentProcessed->dataPtr &&
+//                       currentProcessed->width > 0 && currentProcessed->height > 0 &&
+//                       currentProcessed->size == static_cast<size_t>(currentProcessed->width * currentProcessed->height * 2);
+
+//     // 6. Update last frames only if valid
+//     if (validOriginal) {
+//         lastOriginal_ = currentOriginal;
+//     }
+//     if (validProcessed) {
+//         lastProcessed_ = currentProcessed;
+//     }
+
+//     // 7. Process frames with proper mutex handling
+//     bool originalUpdated = false;
+//     bool processedUpdated = false;
+
+//     // 7a. Original frame processing
+//     if (validOriginal) {
+//         try {
+//             // Allocate RGB buffer outside of mutex lock
+//             std::vector<uint8_t> tempRgbBuffer(currentOriginal->width * currentOriginal->height * 3);
+            
+//             yuyvToRGB(static_cast<const uint8_t*>(currentOriginal->dataPtr),
+//                       tempRgbBuffer.data(),
+//                       currentOriginal->width,
+//                       currentOriginal->height);
+
+//             // Update texture with mutex protection
+//             {
+//                 std::lock_guard<std::mutex> lock(stateMutex_);
+//                 if (texOrig_ && SDL_UpdateTexture(texOrig_.get(), nullptr, tempRgbBuffer.data(),
+//                                         currentOriginal->width * 3) == 0) {
+//                     originalUpdated = true;
+//                 } else if (texOrig_) {
+//                     reportError("Failed to update original texture: " + std::string(SDL_GetError()));
+//                 }
+//             }
+//         } catch (const std::exception& e) {
+//             reportError("Original frame processing error: " + std::string(e.what()));
+//         }
+//     }
+
+//     // 7b. Processed frame processing
+//     if (validProcessed) {
+//         try {
+//             // Allocate RGB buffer outside of mutex lock
+//             std::vector<uint8_t> tempRgbBuffer(currentProcessed->width * currentProcessed->height * 3);
+            
+//             yuyvToRGB(static_cast<const uint8_t*>(currentProcessed->dataPtr),
+//                       tempRgbBuffer.data(),
+//                       currentProcessed->width,
+//                       currentProcessed->height);
+
+//             // Update texture with mutex protection
+//             {
+//                 std::lock_guard<std::mutex> lock(stateMutex_);
+//                 if (texProc_ && SDL_UpdateTexture(texProc_.get(), nullptr, tempRgbBuffer.data(),
+//                                         currentProcessed->width * 3) == 0) {
+//                     processedUpdated = true;
+//                 } else if (texProc_) {
+//                     reportError("Failed to update processed texture: " + std::string(SDL_GetError()));
+//                 }
+//             }
+//         } catch (const std::exception& e) {
+//             reportError("Processed frame processing error: " + std::string(e.what()));
+//         }
+//     }
+
+//     // 8. Render with mutex protection
+//     {
+//         std::lock_guard<std::mutex> lock(stateMutex_);
+//         if (!renderer_) {
+//             spdlog::error("[SdlDisplayConcrete] Renderer is null, cannot render.");
+//             return;
+//         }
+        
+//         SDL_SetRenderDrawColor(renderer_.get(), 128, 128, 128, 255); // Gray background
+//         SDL_RenderClear(renderer_.get());
+
+//         if (texOrig_ && originalUpdated && lastOriginal_ && lastOriginal_->dataPtr) {
+//             SDL_Rect rectLeft = {0, 0, displayWidth_ / 2, displayHeight_};
+//             SDL_RenderCopy(renderer_.get(), texOrig_.get(), nullptr, &rectLeft);
+//         }
+
+//         if (texProc_ && processedUpdated && lastProcessed_ && lastProcessed_->dataPtr) {
+//             SDL_Rect rectRight = {displayWidth_ / 2, 0, displayWidth_ / 2, displayHeight_};
+//             SDL_RenderCopy(renderer_.get(), texProc_.get(), nullptr, &rectRight);
+//         }
+        
+//         SDL_RenderPresent(renderer_.get());
+//     }
+
+//     // 9. Performance metrics
+//     if ((validOriginal || validProcessed) && metricAggregator_ && currentProcessed) {
+//         auto frameEndTime = std::chrono::steady_clock::now();
+//         auto elapsed = std::chrono::duration_cast<std::chrono::milliseconds>(
+//             frameEndTime - frameStartTime).count();
+
+//         static uint64_t totalFramesExpected = 0;
+//         totalFramesExpected++;
+
+//         DisplayStats stats;
+//         stats.timestamp = std::chrono::system_clock::now();
+//         stats.renderTimeMs = static_cast<double>(elapsed);
+//         stats.latencyMs = 0.0;
+//         stats.droppedFrames = totalFramesExpected - frameCounter_;
+    
+//         if (validProcessed) frameCounter_++;
+
+//         spdlog::debug("[SdlDisplayConcrete] Pushing DisplayStats: frame={}, renderTimeMs={:.2f}, latencyMs={:.2f}, droppedFrames={}",
+//                     currentProcessed->frameNumber, stats.renderTimeMs, stats.latencyMs, stats.droppedFrames);
+        
+//         metricAggregator_->mergeDisplay(currentProcessed->frameNumber, stats);
+//     }
+    
+//     // 10. Throttle if needed
+//     if (originalQueue_ && processedQueue_ && 
+//         (originalQueue_->size() > 10 || processedQueue_->size() > 10)) {
+//         std::this_thread::sleep_for(std::chrono::milliseconds(16));
+//     }
+// }
+
+//===========================================================================================================
+//                                   WORKING - TESTING
+//===========================================================================================================
+//=================================================================================================
+// Implementing Queue Draining
+/**
+ * @class SdlDisplayConcrete
+ * @brief Displays frames using SDL. Optionally shows two frames side by side: original and processed.
+ *
+ * Internally uses SDL_Window, SDL_Renderer, and SDL_Texture for each frame (original & processed).
+ * The frames are read from two SharedQueues of std::shared_ptr<ZeroCopyFrameData>:
+ *   - originalQueue_  (for the unprocessed camera frames)
+ *   - processedQueue_ (for the processed / algorithm output frames)
+ *
+ * The user calls renderAndPollEvents() in a loop to:
+ *   1. Poll SDL events (close window, etc.)
+ *   2. Pop from each queue (if available), convert from YUYV->RGB
+ *   3. Update the SDL textures and render
+ *
+ * The display remains active until is_Running() is false or closeDisplay() is called.
+ */
+//=================================================================================================
+inline void SdlDisplayConcrete::renderAndPollEvents() {
+    spdlog::debug("[SdlDisplayConcrete] Entering renderAndPollEvents");
+
     if (!running_) {
         spdlog::debug("[SdlDisplayConcrete] renderAndPollEvents called but display is not running.");
         return;
     }
-    
-    // 2. Handle SDL events
+
     SDL_Event e;
     while (SDL_PollEvent(&e)) {
-        if (e.type == SDL_QUIT || 
-            (e.type == SDL_KEYDOWN && e.key.keysym.sym == SDLK_ESCAPE)) {
+        if (e.type == SDL_QUIT || (e.type == SDL_KEYDOWN && e.key.keysym.sym == SDLK_ESCAPE)) {
             spdlog::info("[SdlDisplayConcrete] Quit event received; stopping display.");
             running_ = false;
             return;
@@ -795,35 +985,40 @@ inline void SdlDisplayConcrete::renderAndPollEvents() {
 
     auto frameStartTime = std::chrono::steady_clock::now();
 
-    // 3. Attempt to pop new frames from each queue (do this without holding mutex)
-    std::shared_ptr<ZeroCopyFrameData> newOriginal, newProcessed;
-    bool hasNewOriginal = false;
-    bool hasNewProcessed = false;
-    
-    if (originalQueue_) {
-        hasNewOriginal = originalQueue_->try_pop(newOriginal);
-    }
-    if (processedQueue_) {
-        hasNewProcessed = processedQueue_->try_pop(newProcessed);
-    }
+    // MODIFICATION: Added a lambda to drain the queue to the most recent frame.
+    // This prevents latency from building up if the producer is faster than the consumer.
+    auto drain_latest = [](auto& q, std::shared_ptr<ZeroCopyFrameData>& out) {
+        std::shared_ptr<ZeroCopyFrameData> tmp;
+        bool got = false;
+        if (!q) return false;
+        // OLD CODE: A single try_pop was used, which could lead to processing old frames.
+        // NEW CODE: Loop with try_pop to get the very last item, discarding older ones.
+        while (q->try_pop(tmp)) {
+            out = std::move(tmp);
+            got = true;
+        }
+        return got;
+    };
 
-    // 4. Determine current frames with validity checks
-    std::shared_ptr<ZeroCopyFrameData> currentOriginal = hasNewOriginal && newOriginal ? 
+    std::shared_ptr<ZeroCopyFrameData> newOriginal, newProcessed;
+    // MODIFICATION: Use the drain_latest lambda to get the newest frames.
+    bool hasNewOriginal  = drain_latest(originalQueue_, newOriginal);
+    bool hasNewProcessed = drain_latest(processedQueue_, newProcessed);
+
+    // The rest of the function remains the same, as the logic for handling
+    // the frames (once popped) is still valid.
+    std::shared_ptr<ZeroCopyFrameData> currentOriginal = hasNewOriginal && newOriginal ?
         newOriginal : lastOriginal_;
-    
-    std::shared_ptr<ZeroCopyFrameData> currentProcessed = hasNewProcessed && newProcessed ? 
+    std::shared_ptr<ZeroCopyFrameData> currentProcessed = hasNewProcessed && newProcessed ?
         newProcessed : lastProcessed_;
 
-    // 5. Validate frames before processing
     bool validOriginal = currentOriginal && currentOriginal->dataPtr &&
-                     currentOriginal->width > 0 && currentOriginal->height > 0 &&
-                     currentOriginal->size == static_cast<size_t>(currentOriginal->width * currentOriginal->height * 2);
-                     
+        currentOriginal->width > 0 && currentOriginal->height > 0 &&
+        currentOriginal->size == static_cast<size_t>(currentOriginal->width * currentOriginal->height * 2);
     bool validProcessed = currentProcessed && currentProcessed->dataPtr &&
-                      currentProcessed->width > 0 && currentProcessed->height > 0 &&
-                      currentProcessed->size == static_cast<size_t>(currentProcessed->width * currentProcessed->height * 2);
+        currentProcessed->width > 0 && currentProcessed->height > 0 &&
+        currentProcessed->size == static_cast<size_t>(currentProcessed->width * currentProcessed->height * 2);
 
-    // 6. Update last frames only if valid
     if (validOriginal) {
         lastOriginal_ = currentOriginal;
     }
@@ -831,71 +1026,59 @@ inline void SdlDisplayConcrete::renderAndPollEvents() {
         lastProcessed_ = currentProcessed;
     }
 
-    // 7. Process frames with proper mutex handling
     bool originalUpdated = false;
     bool processedUpdated = false;
 
-    // 7a. Original frame processing
     if (validOriginal) {
         try {
-            // Allocate RGB buffer outside of mutex lock
             std::vector<uint8_t> tempRgbBuffer(currentOriginal->width * currentOriginal->height * 3);
-            
             yuyvToRGB(static_cast<const uint8_t*>(currentOriginal->dataPtr),
-                      tempRgbBuffer.data(),
-                      currentOriginal->width,
-                      currentOriginal->height);
-
-            // Update texture with mutex protection
+                tempRgbBuffer.data(),
+                currentOriginal->width,
+                currentOriginal->height);
             {
                 std::lock_guard<std::mutex> lock(stateMutex_);
-                if (texOrig_ && SDL_UpdateTexture(texOrig_.get(), nullptr, tempRgbBuffer.data(),
-                                        currentOriginal->width * 3) == 0) {
+                if (texOrig_ && SDL_UpdateTexture(texOrig_.get(), nullptr, tempRgbBuffer.data(), currentOriginal->width * 3) == 0) {
                     originalUpdated = true;
                 } else if (texOrig_) {
                     reportError("Failed to update original texture: " + std::string(SDL_GetError()));
                 }
             }
-        } catch (const std::exception& e) {
+        }
+        catch (const std::exception& e) {
             reportError("Original frame processing error: " + std::string(e.what()));
         }
     }
 
-    // 7b. Processed frame processing
     if (validProcessed) {
         try {
-            // Allocate RGB buffer outside of mutex lock
             std::vector<uint8_t> tempRgbBuffer(currentProcessed->width * currentProcessed->height * 3);
-            
             yuyvToRGB(static_cast<const uint8_t*>(currentProcessed->dataPtr),
-                      tempRgbBuffer.data(),
-                      currentProcessed->width,
-                      currentProcessed->height);
-
-            // Update texture with mutex protection
+                tempRgbBuffer.data(),
+                currentProcessed->width,
+                currentProcessed->height);
             {
                 std::lock_guard<std::mutex> lock(stateMutex_);
-                if (texProc_ && SDL_UpdateTexture(texProc_.get(), nullptr, tempRgbBuffer.data(),
-                                        currentProcessed->width * 3) == 0) {
+                if (texProc_ && SDL_UpdateTexture(texProc_.get(), nullptr, tempRgbBuffer.data(), currentProcessed->width * 3) == 0) {
                     processedUpdated = true;
                 } else if (texProc_) {
                     reportError("Failed to update processed texture: " + std::string(SDL_GetError()));
                 }
             }
-        } catch (const std::exception& e) {
+        }
+        catch (const std::exception& e) {
             reportError("Processed frame processing error: " + std::string(e.what()));
         }
     }
 
-    // 8. Render with mutex protection
     {
         std::lock_guard<std::mutex> lock(stateMutex_);
         if (!renderer_) {
             spdlog::error("[SdlDisplayConcrete] Renderer is null, cannot render.");
             return;
         }
-        
-        SDL_SetRenderDrawColor(renderer_.get(), 128, 128, 128, 255); // Gray background
+
+        SDL_SetRenderDrawColor(renderer_.get(), 128, 128, 128, 255);
         SDL_RenderClear(renderer_.get());
 
         if (texOrig_ && originalUpdated && lastOriginal_ && lastOriginal_->dataPtr) {
@@ -907,16 +1090,13 @@ inline void SdlDisplayConcrete::renderAndPollEvents() {
             SDL_Rect rectRight = {displayWidth_ / 2, 0, displayWidth_ / 2, displayHeight_};
             SDL_RenderCopy(renderer_.get(), texProc_.get(), nullptr, &rectRight);
         }
-        
+
         SDL_RenderPresent(renderer_.get());
     }
 
-    // 9. Performance metrics
     if ((validOriginal || validProcessed) && metricAggregator_ && currentProcessed) {
         auto frameEndTime = std::chrono::steady_clock::now();
-        auto elapsed = std::chrono::duration_cast<std::chrono::milliseconds>(
-            frameEndTime - frameStartTime).count();
-
+        auto elapsed = std::chrono::duration_cast<std::chrono::milliseconds>(frameEndTime - frameStartTime).count();
         static uint64_t totalFramesExpected = 0;
         totalFramesExpected++;
 
@@ -925,23 +1105,22 @@ inline void SdlDisplayConcrete::renderAndPollEvents() {
         stats.renderTimeMs = static_cast<double>(elapsed);
         stats.latencyMs = 0.0;
         stats.droppedFrames = totalFramesExpected - frameCounter_;
-    
         if (validProcessed) frameCounter_++;
 
         spdlog::debug("[SdlDisplayConcrete] Pushing DisplayStats: frame={}, renderTimeMs={:.2f}, latencyMs={:.2f}, droppedFrames={}",
-                    currentProcessed->frameNumber, stats.renderTimeMs, stats.latencyMs, stats.droppedFrames);
-        
+            currentProcessed->frameNumber, stats.renderTimeMs, stats.latencyMs, stats.droppedFrames);
         metricAggregator_->mergeDisplay(currentProcessed->frameNumber, stats);
     }
-    
-    // 10. Throttle if needed
-    if (originalQueue_ && processedQueue_ && 
-        (originalQueue_->size() > 10 || processedQueue_->size() > 10)) {
+
+    if (originalQueue_ && processedQueue_ && (originalQueue_->size() > 10 || processedQueue_->size() > 10)) {
         std::this_thread::sleep_for(std::chrono::milliseconds(16));
     }
 }
-//====================================================================================
 
+
+
+
+//==================================================================================================
 // Modification (2025-06-01 07:48 PM -04): Added renderFrame method implementation
 inline void SdlDisplayConcrete::renderFrame_1(void* dataPtr, int width, int height) {
     std::lock_guard<std::mutex> lock(stateMutex_);

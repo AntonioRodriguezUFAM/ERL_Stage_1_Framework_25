@@ -5,7 +5,7 @@
 #include "Stage_01/Concretes/AlgorithmConcrete_new.h"
 #include "Stage_01/Concretes/SdlDisplayConcrete_new.h"
 #include "Stage_01/Concretes/SoCConcrete_new.h"
-#include "Stage_01/Concretes/LynsynMonitorConcrete.h"
+#include "Stage_01/Concretes/LynsynMonitorConcrete_new.h"
 
 #include "Stage_01/SharedStructures/CameraConfig.h"
 #include "Stage_01/SharedStructures/DisplayConfig.h"
@@ -474,7 +474,7 @@ std::atomic<uint64_t> globalFrameNumber{0};
 void signal_handler(int signum) {
     spdlog::info("Caught signal {}, releasing Lynsyn resources...", signum);
     {
-        LynsynMonitorConcrete::UsbGuard guard(nullptr); // Nullptr as a fallback, assuming no instance available
+        //LynsynMonitorConcrete::UsbGuard guard(nullptr); // Nullptr as a fallback, assuming no instance available
         lynsyn_prerelease();
         lynsyn_release();
     }
@@ -483,6 +483,40 @@ void signal_handler(int signum) {
     //resources.camera-> stopCapture();
     g_shutdown_flag = true;
 }
+
+// // Signal handler
+// void signal_handler(int signum) {
+//     try{
+//     // NEW: async-signal-safe  just request shutdown
+//     // OLD: called C++ destructors and libusb via UsbGuard (unsafe in signal handlers)
+//     spdlog::info("Caught signal {}  requesting shutdown", signum); // NEW
+//     g_shutdown_flag = true;                                         // NEW
+// }
+// // @@
+// // -            // Check if power Monitor is running (only if it was initialized)
+// // -            if (lynsynInitialized && resources.powerMon && !resources.powerMon->isRunning()) {
+// // -                spdlog::warn("[Main] Lynsyn monitor stopped unexpectedly.");
+// // -                lynsynInitialized = false; // Prevent this warning from repeating
+// // -            }
+//             // NEW: removed call to powerMon->isRunning() (method not guaranteed to exist)
+//             // OLD:
+//             // if (lynsynInitialized && resources.powerMon && !resources.powerMon->isRunning()) {
+//             //     spdlog::warn("[Main] Lynsyn monitor stopped unexpectedly.");
+//             //     lynsynInitialized = false;
+//             // }
+// //@@
+//   } catch (const std::exception& e) {
+//          spdlog::error("Fatal error: {}", e.what());
+//          if (resources.powerMon) resources.powerMon->stop();
+//          if (resources.tm) resources.tm->shutdown();
+// //-        {
+// //-            LynsynMonitorConcrete::UsbGuard guard(nullptr); // Fallback USB cleanup
+// //-        }
+//         // NEW: removed LynsynMonitorConcrete::UsbGuard usage (not visible/needed)
+//          return 1;
+//      }
+// }
+
 // formatTimestamp function implementation
 
 //==================================================================================================
@@ -983,9 +1017,9 @@ try {
         spdlog::error("Fatal error: {}", e.what());
         if (resources.powerMon) resources.powerMon->stop();
         if (resources.tm) resources.tm->shutdown();
-        {
-            LynsynMonitorConcrete::UsbGuard guard(nullptr); // Fallback USB cleanup
-        }
+        // {
+        //     //LynsynMonitorConcrete::UsbGuard guard(nullptr); // Fallback USB cleanup
+        // }
         return 1;
     }
 }
